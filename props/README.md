@@ -15,6 +15,17 @@ Alle Dateien sind geschlossen (wasserdicht) und lassen sich direkt slicen.
 
 Im Gehäuse sitzen der ESP32-S3 Super Mini, das INMP441 hinter dem Mikrofonloch und oben die DIN-Buchse (MIDI Out). Unten kommt USB-C heraus. Tipp zum Mikro: Das INMP441 hört durch ein Loch auf der Platinen-Unterseite. Es sollte direkt am Gehäuseloch sitzen, am besten mit einem kleinen Schaumstoff- oder Gummiring dazwischen, damit der Hohlraum nicht mitklingt.
 
+## Zusammenbau
+
+Die Platinen werden nicht verschraubt, sondern mit **reichlich Heißkleber** gesichert, ruhig mit Unmengen. Das hält, dämpft und isoliert.
+
+Dabei freihalten:
+
+- **Mikrofonloch:** Das INMP441 hört durch ein Loch auf der Platinen-Unterseite. Nur am Rand der Platine kleben, nichts in oder über das Loch, sonst ist das Mikro taub
+- **BOOT-Taste und Druckstift:** Der Druckstift muss frei laufen. Kein Kleber an Taste oder Stift
+- **Lichtleiter:** nicht mit Kleber vor der LED zukleistern, das trübt das Licht
+- **USB-C:** Den ESP32 erst an der Gehäuseöffnung ausrichten (Kabel einstecken hilft), dann kleben
+
 ## Folie für den Deckel
 
 Drei Motive zum Plotten auf Klebefolie, in `folie/`. Verwendet wird **Variante 2 (Negativ)**.

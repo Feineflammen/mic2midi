@@ -34,6 +34,7 @@ Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über
 - INMP441 (I2S-Mikrofon)
 - DIN-Buchse 5-polig, Widerstände 33 Ω und 10 Ω
 - Gehäuse aus `props/`
+- Heißkleber, reichlich: Damit werden die Platinen gesichert ([Zusammenbau](props/README.md#zusammenbau))
 
 Verdrahtung und Einstellungen der Arduino IDE: [firmware/README.md](firmware/README.md).
 
