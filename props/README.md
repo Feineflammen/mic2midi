@@ -26,6 +26,8 @@ Dabei freihalten:
 - **Lichtleiter:** Wenn du den gedruckten Lichtleiter nimmst, keinen Kleber davor, das trübt das Licht
 - **USB-C:** Den ESP32 erst an der Gehäuseöffnung ausrichten (Kabel einstecken hilft), dann kleben
 
+**Auseinanderbauen:** Heißkleber lässt sich mit Isopropanol lösen. Ein paar Tropfen an den Rand der Klebestelle geben, kurz einwirken lassen. Der Alkohol kriecht unter den Kleber, und der lässt sich dann von Platine und Gehäuse abziehen. Vorher USB abziehen, Isopropanol ist brennbar, und vor dem Wiedereinstecken alles vollständig trocknen lassen.
+
 **LED-Fenster aus Heißkleber** (wenn kein klares Filament da ist, so ist das Gerät auf dem Foto gebaut): Statt des Lichtleiters einen Tropfen Heißkleber **von außen** in das LED-Loch geben und den Deckel sofort mit der Oberseite auf eine Silikonmatte drücken, bis der Kleber fest ist. Von innen müsste man den ganzen Schacht vollfüllen. So wird das Fenster plan mit der Oberfläche, und die LED leuchtet den Klebepfropfen von hinten aus. Für normale Räume ist das hell genug.
 
 ## Folie für den Deckel
