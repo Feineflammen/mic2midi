@@ -32,7 +32,9 @@ Dabei freihalten:
 
 ## Folie für den Deckel
 
-Drei Motive zum Plotten auf Klebefolie, in `folie/`. Verwendet wird **Variante 2 (Negativ)**.
+Drei Motive zum Plotten auf Klebefolie, in `folie/`. Verwendet wird **Variante 2 (Negativ)**, hier in Gold:
+
+<img src="../docs/bilder/mic2midi_deckel.jpg" width="50%" alt="Deckel mit goldener Negativ-Folie">
 
 ![Die drei Folien-Motive auf dem Deckel](folie/vorschau.png)
 

@@ -2,7 +2,13 @@
 
 Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über **USB**, **Bluetooth LE** und **DIN** heraus. Auf Wunsch spielt es dazu Powerchords oder passende Akkorde zur Tonart. Ein ESP32-S3 und ein I2S-Mikrofon für ein paar Euro, ein gedrucktes Gehäuse, fertig.
 
-![Mic2MIDI im gedruckten Gehäuse: oben die DIN-Buchse, in der Mitte das Mikrofonloch, darunter die blau leuchtende Status-LED und die Taste, unten USB-C](docs/bilder/mic2midi.jpg)
+<p>
+  <img src="docs/bilder/mic2midi_deckel.jpg" width="49%" alt="Mic2MIDI mit goldener Folie auf dem Deckel: Schriftzug MIC2 MIDI, Welle und Notenblöcke um das Mikrofonloch, darunter LED-Fenster und Taste">
+  <img src="docs/bilder/mic2midi_boden.jpg" width="49%" alt="Gehäuseboden mit laminiertem Kärtchen: LED-Farben der Modi, Bedienung der Taste, daneben die DIN-Buchse">
+</p>
+<p>
+  <img src="docs/bilder/mic2midi.jpg" width="32%" alt="Mic2MIDI ohne Folie: Mikrofonloch, blau leuchtende Status-LED im Mono-Modus, Taste, oben die DIN-Buchse, unten USB-C">
+</p>
 
 > Dieses Projekt wurde mit einer KI gebaut. Es kann Fehler enthalten.
 
