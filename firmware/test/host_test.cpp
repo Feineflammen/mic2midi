@@ -190,6 +190,23 @@ void testArticulation() {
     for (auto& e : r.log.ev) { open += e.on ? 1 : -1; if (open > 1 || open < 0) ok = false; }
     CHECK(ok && open == 0, "An/Aus nicht sauber gepaart");
   }
+  // Zunge stoesst an, Finger wechseln erst danach: keine Geisternote der alten Tonhoehe
+  const int H5 = 83;
+  struct Seq { const char* name; std::vector<Run::Seg> segs; std::string expect; };
+  std::vector<Seq> seqs = {
+    {"G -> H mit 20 ms Zungenstoss",      {{G5,400,1,1,0},{G5,20,0,0,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+G5 -G5 +H5 -H5 "},
+    {"G -> H, Finger 15 ms nach Zunge",   {{G5,400,1,1,0},{G5,20,0,0,0},{G5,15,1,1,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+G5 -G5 +H5 -H5 "},
+    {"G -> H, Finger 30 ms nach Zunge",   {{G5,400,1,1,0},{G5,20,0,0,0},{G5,30,1,1,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+G5 -G5 +H5 -H5 "},
+    {"G -> H, Nachhall -20 dB in Luecke", {{G5,400,1,1,0},{G5,25,0.1f,0.1f,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+G5 -G5 +H5 -H5 "},
+    {"G -> H, Finger 40 ms nach Zunge",   {{G5,400,1,1,0},{G5,20,0,0,0},{G5,40,1,1,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+G5 -G5 +H5 -H5 "},
+    {"A -> H, Zunge + langsamer Einsatz", {{81,400,1,1,0},{81,20,0,0,0},{H5,40,0.15f,1,0},{H5,400,1,1,0},{H5,100,0,0,0}}, "+A5 -A5 +H5 -H5 "},
+    {"A -> H mit Ansprech-Chiff der Floete",{{81,400,0.8f,0.8f,0},{81,20,0,0,0},{H5,40,1,1,0},{H5,30,0.3f,0.3f,0},{H5,400,0.8f,0.8f,0},{H5,100,0,0,0}}, "+A5 -A5 +H5 -H5 "},
+  };
+  for (auto& q : seqs) {
+    Run r; r.playEnv(q.segs);
+    printf("  %-40s %s%s\n", q.name, r.text().c_str(), r.text() == q.expect ? "" : "  <-- erwartet " );
+    CHECK(r.text() == q.expect, q.name);
+  }
   // Grundton-Akkord: Anstoss schlaegt den ganzen Akkord neu an
   Run r; r.eng.cfg.mode = MODE_CHORD; r.eng.cfg.key = 7; r.eng.cfg.scale = SCALE_IONIAN;
   r.playEnv({{G4,300,1,1,0},{G4,30,0,0,0},{G4,300,1,1,0},{G4,100,0,0,0}});

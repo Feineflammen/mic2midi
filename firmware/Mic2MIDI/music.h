@@ -149,6 +149,10 @@ class Engine {
   float dipDb = 9.0f;     // so weit muss der Pegel unter den letzten Spitzenwert fallen …
   float riseDb = 6.0f;    // … und danach wieder steigen
   int   dipMaxHops = 12;  // Einbruch muss innerhalb ~100 ms zurückkommen (sonst Ausklingen)
+  int   retrigSameHops = 7; // gleiche Tonhöhe nach Anstoß erst nach 56 ms neu anschlagen:
+                            // die Finger kommen oft kurz nach der Zunge (sonst Geisternote)
+  int   refractoryHops = 8; // nach jedem Notenstart 64 ms lang keinen neuen Anstoß werten
+                            // (sonst zählt ein Anstoß mit Tonwechsel doppelt)
 
   explicit Engine(MidiSink& sink) : out_(sink) {}
 
@@ -172,7 +176,7 @@ class Engine {
     if (cand == candNote_) ++candCount_; else { candNote_ = cand; candCount_ = 1; }
 
     int needed = melody_ < 0 ? onsetHops : changeHops;
-    if (retrigPending_ && candCount_ >= onsetHops) {
+    if (retrigPending_ && candCount_ >= (cand == melody_ ? retrigSameHops : onsetHops)) {
       retrigPending_ = false;
       retriggerNote(cand, velocityFromDb(levelDb));
     } else if (cand != melody_ && candCount_ >= needed) {
@@ -197,6 +201,7 @@ class Engine {
   static float hzToMidiLocal(float hz) { return 69.0f + 12.0f * log2f(hz / 440.0f); }
 
   void markOnset() {
+    if (sinceStart_ < refractoryHops) { dipArmed_ = false; return; }
     retrigPending_ = true;
     candCount_ = 0;          // nach dem Anstoß die Tonhöhe kurz neu bestätigen
     dipArmed_ = false;
@@ -205,6 +210,7 @@ class Engine {
   // Pegelverlauf: Spitzenwert folgt nach oben sofort, fällt langsam (0,5 dB pro Schritt).
   // Fällt der Pegel deutlich darunter und steigt kurz danach wieder, war das ein Anstoß.
   void trackDip(float levelDb) {
+    if (sinceStart_ < 1000) ++sinceStart_;
     if (!cfg.retrigger || melody_ < 0 || muted) { peakDb_ = levelDb; dipArmed_ = false; return; }
     if (levelDb > peakDb_) peakDb_ = levelDb; else peakDb_ -= 0.5f;
     if (!dipArmed_) {
@@ -236,6 +242,7 @@ class Engine {
 
   void startNote(int note, uint8_t vel) {
     melody_ = note; vel_ = vel;
+    sinceStart_ = 0; dipArmed_ = false; retrigPending_ = false;
     if (lastBend_ != 0) { out_.pitchBend(cfg.melodyChannel, 0); lastBend_ = 0; }
     uint8_t notes[5]; uint8_t chans[5]; int n = 0;
     if (cfg.mode == MODE_MONO) {
@@ -277,7 +284,7 @@ class Engine {
   uint8_t held_[5], heldCh_[5]; int heldCount_ = 0;
   bool retrigPending_ = false, dipArmed_ = false;
   float peakDb_ = -180, dipMinDb_ = 0;
-  int dipHops_ = 0;
+  int dipHops_ = 0, sinceStart_ = 1000;
 };
 
 }  // namespace m2m

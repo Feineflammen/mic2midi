@@ -1,5 +1,5 @@
 // Mic2MIDI – ESP32-S3 Super Mini + INMP441
-#define FW_VERSION "0.6.0"   // Änderungen: siehe CHANGELOG.md
+#define FW_VERSION "0.6.1"   // Änderungen: siehe CHANGELOG.md
 // Singen/Pfeifen/Instrument -> MIDI über USB, Bluetooth LE und DIN gleichzeitig.
 //
 // Arduino IDE: Board "ESP32S3 Dev Module", ESP32-Core 3.x

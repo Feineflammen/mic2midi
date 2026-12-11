@@ -52,7 +52,7 @@ Jede gesendete MIDI-Nachricht blitzt weiß. Nach dem Einschalten ist Bluetooth 6
 - **Powerchord**: Grundton, Quinte und Oktave in Gitarrenlage (ab tiefem E)
 - **Grundton-Akkord**: Der gesungene Ton ist der Grundton, die Tonart bestimmt Dur oder Moll. In E-Moll wird aus E ein Em, aus G ein G-Dur, aus A ein Am. Töne außerhalb der Skala werden zum Powerchord. Gemeinsame Töne klingen bei Wechseln weiter
 
-**Neuer Anstoß = neue Note** (Standard: an): Ein Zungenstoß, eine neue Silbe oder eine kurze Pause ab ~5 ms schlägt die Note neu an, auch wenn die Tonhöhe gleich bleibt. Ohne Pause reicht ein Lautstärke-Einbruch von etwa 10–12 dB. Vibrato und Tremolo bis ±6 dB lösen nichts aus. Abschaltbar im Gerät-Tab.
+**Neuer Anstoß = neue Note** (Standard: an): Ein Zungenstoß, eine neue Silbe oder eine kurze Pause ab ~5 ms schlägt die Note neu an, auch wenn die Tonhöhe gleich bleibt. Ohne Pause reicht ein Lautstärke-Einbruch von etwa 10–12 dB. Vibrato und Tremolo bis ±6 dB lösen nichts aus. Bleibt die Tonhöhe nach dem Anstoß gleich, kommt die neue Note nach 56 ms, weil die Finger oft kurz nach der Zunge wechseln. Ein Wechsel auf einen anderen Ton kommt sofort. Abschaltbar im Gerät-Tab.
 
 Voreinstellung: E-Moll-Pentatonik, MIDI-Kanal 1.
 

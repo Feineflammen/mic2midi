@@ -12,6 +12,13 @@ Firmware (`firmware/`) und Akkordlabor (`app/`).
 
 ## Firmware
 
+### 0.6.1 – 2026-12-11
+Nach der zweiten Tin-Whistle-Aufnahme (Auld Lang Syne):
+- Keine Geisternoten mehr beim Anstoßen auf einen **anderen** Ton: Die Finger wechseln oft 20–40 ms nach der Zunge. Bleibt die Tonhöhe nach einem Anstoß gleich, wartet das Gerät jetzt 56 ms, ob sie sich noch ändert. Tonwechsel kommen weiter sofort
+- Kein doppelter Anschlag mehr durch das „Chiff“ beim Ansprechen der Flöte: Nach jedem Notenstart werden 64 ms lang keine weiteren Anstöße gewertet
+- Ein wiederholter gleicher Ton kommt dadurch etwas später (56 ms nach dem Anstoß)
+- Neue Tests: Finger nach der Zunge (15–40 ms), Nachhall in der Lücke, Flöten-Chiff
+
 ### 0.6.0 – 2026-12-11
 - **Anstoß-Erkennung**: Zungenstoß, neue Silbe oder kurze Pause (ab ~5 ms) schlägt die Note neu an, auch bei gleicher Tonhöhe. Vorher wurden z. B. drei gestoßene G auf der Tin Whistle zu einem langen G
 - Ohne Pause reicht ein Lautstärke-Einbruch von ~10–12 dB mit Wiederanstieg; Tremolo bis ±6 dB und Ausklingen lösen nichts aus
