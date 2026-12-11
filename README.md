@@ -18,7 +18,7 @@ Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über
 |---|---|
 | `firmware/` | Firmware für den ESP32-S3 (Arduino), dazu PC-Tests und eine Gerätesimulation. Anleitung: [firmware/README.md](firmware/README.md) |
 | `app/` | Akkordlabor als einzelne HTML-Datei, mit dem Tab **„Gerät“** zum Einstellen von Mic2MIDI |
-| `props/` | Gehäuse zum Drucken (STL) und Folien-Motive für den Deckel (SVG). Anleitung: [props/README.md](props/README.md) |
+| `props/` | Gehäuse zum Drucken (STL), Folien-Motive für den Deckel (SVG) und Kurzanleitungs-Kärtchen für den Boden (PDF). Anleitung: [props/README.md](props/README.md) |
 | `docs/` | Bilder |
 | `.github/workflows/` | Testet und baut die Firmware bei jeder Änderung automatisch |
 

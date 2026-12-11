@@ -30,6 +30,18 @@ Dabei freihalten:
 
 **LED-Fenster aus Heißkleber** (wenn kein klares Filament da ist, so ist das Gerät auf dem Foto gebaut): Statt des Lichtleiters einen Tropfen Heißkleber **von außen** in das LED-Loch geben und den Deckel sofort mit der Oberseite auf eine Silikonmatte drücken, bis der Kleber fest ist. Von innen müsste man den ganzen Schacht vollfüllen. So wird das Fenster plan mit der Oberfläche, und die LED leuchtet den Klebepfropfen von hinten aus. Für normale Räume ist das hell genug.
 
+## Kurzanleitung für den Boden
+
+Ein laminiertes Kärtchen auf dem Gehäuseboden erklärt LED-Farben und Taste. Dateien in `kaertchen/`:
+
+<img src="../docs/bilder/mic2midi_boden.jpg" width="50%" alt="Laminiertes Kärtchen auf dem Gehäuseboden">
+
+- `Mic2MIDI_Kurzanleitung_A4.pdf`: 12 Kärtchen auf A4, zum Drucken in Farbe mit **„Tatsächliche Größe“ / 100 %**
+- `Mic2MIDI_Kurzanleitung_A4.png`: dasselbe Blatt als A4-Bild (300 dpi), für Handys, die PDFs nur auf Seitengröße drucken
+- `kurzanleitung.html`: Vorlage zum Ändern. Im Browser öffnen und als PDF drucken (Ränder: keine, Hintergrundgrafiken: an)
+
+Kärtchen außen am Rahmen ausschneiden (54 × 26 mm), laminieren, mit ca. 2 mm Folienrand zuschneiden (≈ 58 × 30 mm) und auf den Boden kleben. Die Bodenfläche ist 59 × 31 mm groß. Den 50-mm-Kontrollbalken auf dem Blatt nachmessen. Ein paar Prozent kleiner, wie beim Druck vom Handy üblich, schadet nicht.
+
 ## Folie für den Deckel
 
 Drei Motive zum Plotten auf Klebefolie, in `folie/`. Verwendet wird **Variante 2 (Negativ)**, hier in Gold:
