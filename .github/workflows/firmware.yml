@@ -1,0 +1,106 @@
+name: Firmware testen und bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - 'app/**'
+      - '.github/workflows/firmware.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Firmware-Tests auf dem PC (Tonhöhe, Latenz, Gerätesimulation)
+        run: cd firmware && ./test/run_tests.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Akkordlabor-Tests (Gerät-Tab, Lernmodus)
+        run: |
+          npm install --no-save jsdom
+          node app/test/geraet_tab.test.js app/akkord-klaviatur.html
+          node app/test/lernmodus_geraetewahl.test.js app/akkord-klaviatur.html
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-esp32-${{ runner.os }}-v1
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: esp32-Core installieren
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli core list
+
+      - name: Kompilieren (ESP32-S3, USB-OTG/TinyUSB, CDC aus, Huge APP, 4 MB)
+        run: |
+          arduino-cli compile \
+            --fqbn "esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,PartitionScheme=huge_app,FlashSize=4M" \
+            --export-binaries --output-dir build \
+            firmware/Mic2MIDI
+          ls -la build
+
+      - name: Komplett-Image bauen (Bootloader + Partitionen + App, für Adresse 0x0)
+        run: |
+          mkdir -p dist
+          VERSION=$(grep -oP '#define FW_VERSION "\K[^"]+' firmware/Mic2MIDI/Mic2MIDI.ino)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp build/Mic2MIDI.ino.bin "dist/mic2midi_${VERSION}_app.bin"
+          if [ -f build/Mic2MIDI.ino.merged.bin ]; then
+            cp build/Mic2MIDI.ino.merged.bin "dist/mic2midi_${VERSION}_komplett.bin"
+          else
+            pip install esptool
+            BOOTAPP=$(ls ~/.arduino15/packages/esp32/hardware/esp32/*/tools/partitions/boot_app0.bin | head -1)
+            esptool.py --chip esp32s3 merge_bin -o "dist/mic2midi_${VERSION}_komplett.bin" --flash_mode dio --flash_size 4MB \
+              0x0 build/Mic2MIDI.ino.bootloader.bin 0x8000 build/Mic2MIDI.ino.partitions.bin \
+              0xe000 "$BOOTAPP" 0x10000 build/Mic2MIDI.ino.bin
+          fi
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mic2midi_firmware
+          path: dist/*.bin
+
+      - name: Release veröffentlichen
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: firmware-${{ env.VERSION }}-${{ github.run_number }}
+          name: Mic2MIDI Firmware ${{ env.VERSION }} (Build ${{ github.run_number }})
+          make_latest: true
+          files: dist/*.bin
+          body: |
+            Automatisch gebaut aus ${{ github.sha }}. Änderungen: siehe CHANGELOG.md.
+
+            **mic2midi_…_komplett.bin** auf den ESP32-S3 flashen (Adresse **0x0**), ganz ohne Arduino IDE:
+            1. In Chrome oder Edge https://espressif.github.io/esptool-js/ öffnen.
+            2. **BOOT gedrückt halten, USB anstecken, BOOT loslassen.** (Mic2MIDI läuft im USB-MIDI-Modus, deshalb klappt das Verbinden nur so.)
+            3. Baudrate 921600, **Connect**, den Port des ESP32 wählen.
+            4. Flash Address **0x0**, Datei **mic2midi_…_komplett.bin** wählen, **Program**.
+            5. Danach USB ab- und wieder anstecken. Das Gerät heißt im MIDI-Menü „Mic2MIDI“.
+
+            **mic2midi_…_app.bin** ist nur die App (Adresse 0x10000), für Geräte, auf denen Mic2MIDI schon läuft.
+
+            Einstellen: app/akkord-klaviatur.html im Browser öffnen, Tab **„Gerät“**.

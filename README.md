@@ -1,0 +1,57 @@
+# Mic2MIDI
+
+Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über **USB**, **Bluetooth LE** und **DIN** heraus. Auf Wunsch spielt es dazu Powerchords oder passende Akkorde zur Tonart. Ein ESP32-S3 und ein I2S-Mikrofon für ein paar Euro, ein gedrucktes Gehäuse, fertig.
+
+![Mic2MIDI im gedruckten Gehäuse: oben die DIN-Buchse, in der Mitte das Mikrofonloch, darunter die blau leuchtende Status-LED und die Taste, unten USB-C](docs/bilder/mic2midi.jpg)
+
+> Dieses Projekt wurde mit einer KI gebaut. Es kann Fehler enthalten.
+
+## Inhalt
+
+| Ordner | Was |
+|---|---|
+| `firmware/` | Firmware für den ESP32-S3 (Arduino), dazu PC-Tests und eine Gerätesimulation. Anleitung: [firmware/README.md](firmware/README.md) |
+| `app/` | Akkordlabor als einzelne HTML-Datei, mit dem Tab **„Gerät“** zum Einstellen von Mic2MIDI |
+| `props/` | Gehäuse zum Drucken (STL). Anleitung: [props/README.md](props/README.md) |
+| `docs/` | Bilder |
+| `.github/workflows/` | Testet und baut die Firmware bei jeder Änderung automatisch |
+
+## Was es kann
+
+- **Drei Modi**, umschaltbar mit der Taste:
+  - **Mono** (LED blau): die gesungene Note, optional mit Pitch Bend
+  - **Powerchord** (rot): Grundton, Quinte und Oktave in Gitarrenlage
+  - **Grundton-Akkord** (lila): Der gesungene Ton ist der Grundton, die Tonart macht daraus Dur oder Moll
+- **Tonart einsingen**: Taste 1 s halten, Grundton singen, loslassen
+- **Erkennt** etwa 70 Hz bis 2,5 kHz (C♯2 bis D♯7), von der tiefen Männerstimme bis zum Pfeifen
+- **Latenz** im PC-Test: 24–40 ms in der mittleren Stimmlage, ~50 ms bei sehr tiefen Tönen
+- **Speichert** alle Einstellungen und läuft danach auch ohne Rechner direkt am Synth
+
+## Hardware
+
+- ESP32-S3 Super Mini
+- INMP441 (I2S-Mikrofon)
+- DIN-Buchse 5-polig, Widerstände 33 Ω und 10 Ω
+- Gehäuse aus `props/`
+
+Verdrahtung und Einstellungen der Arduino IDE: [firmware/README.md](firmware/README.md).
+
+## Firmware ohne Arduino IDE
+
+Jede Änderung an `firmware/` baut GitHub Actions automatisch. Die fertigen Dateien liegen unter **Releases** (rechts auf der Repo-Seite):
+
+- `mic2midi_…_komplett.bin` → mit https://espressif.github.io/esptool-js/ an Adresse **0x0** flashen (Anleitung steht im Release)
+- `mic2midi_…_app.bin` → nur die App, Adresse 0x10000
+
+## Einstellen
+
+`app/akkord-klaviatur.html` in Chrome oder Edge öffnen, Tab **„Gerät“**, **Gerät verbinden**. Dort lassen sich Modus, Tonart, Skala, Einrasten, Rauschsperre und MIDI-Kanäle einstellen. Das Protokoll (SysEx) steht in [firmware/README.md](firmware/README.md).
+
+## Lizenz
+
+- **Code** (App, Firmware, Skripte): [MIT](LICENSE) · © 2026 Feineflammen. Jeder darf alles damit machen, solange der Copyright-Hinweis erhalten bleibt.
+- **3D-Modelle** (STL): [CC BY 4.0](props/LICENSE) · © 2026 Feineflammen. Drucken, teilen, verändern, auch kommerziell, mit Namensnennung.
+- **Fremde Bestandteile der Firmware:** Der Arduino-Core für ESP32 (Espressif) steht unter LGPL-2.1. Er bringt ESP-IDF und die darin enthaltenen Teile mit (u. a. TinyUSB, Bluetooth-Stack), die unter Apache-2.0 bzw. MIT stehen. Weitere Bibliotheken braucht die Firmware nicht. Der komplette Quellcode und die Build-Anleitung liegen hier im Repo, damit lässt sich die Firmware jederzeit mit geänderten Bibliotheken neu bauen.
+- Die Tonhöhenerkennung folgt dem YIN-Verfahren (de Cheveigné & Kawahara, 2002), eigene Umsetzung.
+
+[feineflammen.de](https://feineflammen.de)
