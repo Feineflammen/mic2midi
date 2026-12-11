@@ -1,0 +1,6 @@
+{
+  "name": "Mic2MIDI",
+  "description": "Sing, pfeif oder spiel ins Mikro, und ein kleiner ESP32-S3 macht MIDI daraus: über USB, Bluetooth und DIN, als Einzelton, Powerchord oder passender Akkord zur Tonart. Mit dem Akkordlabor stellst du das Gerät im Browser ein und lernst nebenbei, wie Akkorde und Tonarten funktionieren.",
+  "version": "0.5.0",
+  "icon": "icon-192.png"
+}
