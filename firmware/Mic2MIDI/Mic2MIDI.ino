@@ -1,5 +1,5 @@
 // Mic2MIDI – ESP32-S3 Super Mini + INMP441
-#define FW_VERSION "0.6.1"   // Änderungen: siehe CHANGELOG.md
+#define FW_VERSION "0.7.0"   // Änderungen: siehe CHANGELOG.md
 // Singen/Pfeifen/Instrument -> MIDI über USB, Bluetooth LE und DIN gleichzeitig.
 //
 // Arduino IDE: Board "ESP32S3 Dev Module", ESP32-Core 3.x
@@ -9,6 +9,7 @@
 //
 // Taste (BOOT-Taste auf dem Board, GPIO0):
 //   kurz            -> nächster Modus: Mono (blau) -> Powerchord (rot) -> Grundton-Akkord (lila)
+//                      -> Akkord erkennen (orange, für hineingespielte Akkorde von Gitarre/Klavier)
 //   doppelt         -> Einrasten auf die Skala an/aus (grün = an, gelb = aus)
 //   halten (1 s)    -> LED weiß: Grundton der Tonart singen, loslassen = übernehmen
 //   halten (4 s)    -> LED cyan: loslassen = Bluetooth 60 s auffindbar
@@ -45,6 +46,7 @@
 
 #include "dsp.h"
 #include "music.h"
+#include "chord.h"
 
 using namespace m2m;
 
@@ -253,6 +255,15 @@ class MultiSink : public MidiSink {
 };
 static MultiSink sink;
 static Engine engine(sink);
+static ChordDetector chordDet;
+static ChordPlayer chordPlayer(sink);
+
+static void allNotesOff() { engine.allOff(); chordPlayer.allOff(); }
+static void setMode(Mode m) {
+  allNotesOff();
+  chordDet.reset();
+  engine.setMode(m);
+}
 
 // ------------------------------------------------------------ Einstellungen
 static void saveConfig() {
@@ -286,7 +297,7 @@ static void loadConfig() {
 
 // SysEx über USB: F0 7D 4D 32 <cmd> <daten...> F7   (7D = Hersteller-ID für Eigenbau)
 //   01 key scale snap        Tonart 0-11, Skala 0-14 (wie im Akkordlabor), Einrasten 0/1
-//   02 mode                  0 Mono, 1 Powerchord, 2 Grundton-Akkord
+//   02 mode                  0 Mono, 1 Powerchord, 2 Grundton-Akkord, 3 Akkord erkennen
 //   03 gate                  Rauschsperre als positive dB-Zahl, z. B. 50 = -50 dBFS
 //   04 melody bend           Melodie im Akkordmodus 0/1, Pitch Bend im Mono-Modus 0/1
 //   05 melodyCh chordCh      MIDI-Kanäle 1-16
@@ -348,24 +359,24 @@ static void handleSysex(const uint8_t* m, int n) {
   if (cmd == 0x7F) { sendVersion(); return; }
   if (cmd == 0x10) { sendConfig(); return; }
   if (cmd == 0x01 && n >= 9) {
-    engine.allOff();
+    allNotesOff();
     c.key = m[5] % 12;
     if (m[6] < SCALE_COUNT) c.scale = m[6];
     c.snap = m[7] != 0;
   } else if (cmd == 0x02 && n >= 7) {
-    engine.setMode((Mode)(m[5] % MODE_COUNT));
+    setMode((Mode)(m[5] % MODE_COUNT));
   } else if (cmd == 0x03 && n >= 7) {
     c.gateDb = -(float)m[5];
   } else if (cmd == 0x04 && n >= 8) {
-    engine.allOff();
+    allNotesOff();
     c.melodyInChord = m[5] != 0;
     c.pitchBend = m[6] != 0;
   } else if (cmd == 0x05 && n >= 8) {
-    engine.allOff();
+    allNotesOff();
     if (m[5] >= 1 && m[5] <= 16) c.melodyChannel = m[5];
     if (m[6] >= 1 && m[6] <= 16) c.chordChannel = m[6];
   } else if (cmd == 0x06 && n >= 7) {
-    engine.allOff();
+    allNotesOff();
     c.retrigger = m[5] != 0;
   } else return;
   configChanged();
@@ -399,7 +410,7 @@ static int keyCand = -1, keyCandCount = 0, keyFound = -1;
 static void keyListenStart() {
   keyListening = true; keyCand = -1; keyCandCount = 0; keyFound = -1;
   engine.muted = true;
-  engine.allOff();
+  allNotesOff();
 }
 static void keyListenStep() {
   if (!keyListening) return;
@@ -448,7 +459,7 @@ static void pollButton() {
     } else if (now - btnDownAt > 30) {
       if (waitingDouble && now - btnUpAt < 350) {
         waitingDouble = false;
-        engine.allOff();
+        allNotesOff();
         engine.cfg.snap = !engine.cfg.snap;
         configChanged();
         if (engine.cfg.snap) ledNotice(0, 60, 0, 400); else ledNotice(50, 40, 0, 400);
@@ -459,7 +470,7 @@ static void pollButton() {
   }
   if (waitingDouble && !down && now - btnUpAt >= 350) {
     waitingDouble = false;
-    engine.setMode((Mode)((engine.cfg.mode + 1) % MODE_COUNT));
+    setMode((Mode)((engine.cfg.mode + 1) % MODE_COUNT));
     configChanged();
   }
   btnLast = down;
@@ -477,6 +488,7 @@ static void updateLed() {
   switch (engine.cfg.mode) {
     case MODE_MONO:  ledWrite(0, 0, 40); break;
     case MODE_POWER: ledWrite(50, 0, 0); break;
+    case MODE_DETECT: ledWrite(60, 22, 0); break;
     default:         ledWrite(30, 0, 40); break;
   }
 }
@@ -543,7 +555,8 @@ void loop() {
     for (int i = 0; i < HOP; ++i) hopBuf[i] = (rawBuf[i] >> 8) / 8388608.0f;  // 24 Bit -> -1..1
 
     uint32_t t0 = micros();
-    analyzer.push(hopBuf, engine.cfg.gateDb);
+    bool detect = engine.cfg.mode == MODE_DETECT && !keyListening;
+    analyzer.push(hopBuf, detect ? 1000.0f : engine.cfg.gateDb);   // im Erkennungsmodus kein YIN nötig
     keyListenStep();
     if (DEBUG_TIMING) {
       static bool wasLoud = false;
@@ -551,6 +564,12 @@ void loop() {
       if (loud && !wasLoud && engine.currentNote() < 0) sink.onsetAtMs = millis();
       if (!loud && engine.currentNote() < 0) sink.onsetAtMs = 0;
       wasLoud = loud;
+    }
+    if (detect) {
+      uint8_t pcs[12];
+      int nk = scalePcs(engine.cfg, pcs);
+      chordDet.minLevelDb = engine.cfg.gateDb;
+      if (chordDet.push(hopBuf, HOP, pcs, nk)) chordPlayer.update(chordDet.stable, analyzer.lastLevelDb, engine.cfg);
     }
     engine.process(analyzer.lastHz, analyzer.lastConfidence, analyzer.lastLevelDb);
     if (DEBUG_TIMING) {

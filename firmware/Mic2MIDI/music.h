@@ -30,7 +30,8 @@ static const Scale SCALES[] = {
 constexpr int SCALE_COUNT = sizeof(SCALES) / sizeof(SCALES[0]);
 constexpr int SCALE_IONIAN = 0, SCALE_AEOLIAN = 5, SCALE_MAJ_PENTA = 9, SCALE_MIN_PENTA = 10, SCALE_BLUES = 11;
 
-enum Mode : uint8_t { MODE_MONO = 0, MODE_POWER = 1, MODE_CHORD = 2, MODE_COUNT = 3 };
+enum Mode : uint8_t { MODE_MONO = 0, MODE_POWER = 1, MODE_CHORD = 2, MODE_DETECT = 3, MODE_COUNT = 4 };
+// MODE_DETECT: hineingespielte Akkorde erkennen (chord.h), die Engine bleibt dann stumm
 
 struct Config {
   uint8_t key = 4;                  // 0 = C ... 4 = E
@@ -44,6 +45,13 @@ struct Config {
   uint8_t melodyChannel = 1;        // 1..16
   uint8_t chordChannel = 1;         // 1..16
 };
+
+// Tonklassen der eingestellten Tonart (für den Tonart-Bonus der Akkorderkennung)
+inline int scalePcs(const Config& c, uint8_t* out) {
+  const auto& s = SCALES[c.scale];
+  for (int i = 0; i < s.n; ++i) out[i] = (uint8_t)((c.key + s.iv[i]) % 12);
+  return s.n;
+}
 
 inline bool inScale(int pc, const Config& c) {
   const Scale& s = SCALES[c.scale];
@@ -158,6 +166,7 @@ class Engine {
 
   // hz = 0 bedeutet: kein Ton erkannt
   void process(float hz, float confidence, float levelDb) {
+    if (cfg.mode == MODE_DETECT) { if (melody_ >= 0) allOff(); return; }
     bool voiced = !muted && hz > 0 && confidence >= minConfidence && levelDb > cfg.gateDb;
     trackDip(levelDb);
     if (!voiced) {

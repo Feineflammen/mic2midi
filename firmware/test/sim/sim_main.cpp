@@ -5,7 +5,7 @@
 #include "Arduino.h"
 #include "USBMIDI.h"
 #include "USB.h"
-uint32_t simMs=0; int simButton=0; float simHz=0; uint8_t simLed[3];
+uint32_t simMs=0; int simButton=0; float simHz=0; uint8_t simLed[3]; float simChord[8]; int simChordN=0;
 HS Serial, Serial1; ESPUSB USB;
 std::vector<midiEventPacket_t> simUsbIn, simUsbOut;
 void setup(); void loop();
@@ -54,6 +54,21 @@ int main(){
   printf("Waehrend Einsingen stumm: %s\n", noteMsgs==0?"ja":"nein"); CHECK(noteMsgs==0,"stumm beim Einsingen");
   // Kurz druecken -> Modus wechselt 2 -> 0
   simButton=1; run(100); simButton=0; run(500); r=takeSysex(); printf("Kurz gedrueckt: Modus %d\n", r.empty()?-1:r.back()[8]);
-  CHECK(!r.empty() && r.back()[8]==0,"Moduswechsel per Taste");
+  CHECK(!r.empty() && r.back()[8]==3,"Moduswechsel per Taste (2 -> 3)");
+  simButton=1; run(100); simButton=0; run(500); r=takeSysex(); printf("Nochmal:      Modus %d\n", r.empty()?-1:r.back()[8]);
+  CHECK(!r.empty() && r.back()[8]==0,"Moduswechsel per Taste (3 -> 0, vier Modi)");
+  // Modus 3: Akkord erkennen. Am (A2 E3 A3 C4 E4) hineinspielen
+  printf("Modus 3:      "); sendSysex({0xF0,0x7D,0x4D,0x32,0x02,3,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
+  CHECK(r.size()==1 && r[0][8]==3,"Modus Akkord erkennen");
+  run(300);   // grüne Bestätigung abwarten
+  bool orange = simLed[0]==60 && simLed[1]==22; printf("LED orange:   %s\n", orange?"ja":"nein"); CHECK(orange,"LED orange");
+  float am[] = {110.0f, 164.81f, 220.0f, 261.63f, 329.63f}; for(int i=0;i<5;i++) simChord[i]=am[i]; simChordN=5;
+  run(800); simChordN=0; run(500);
+  std::string ch; for(auto&p:simUsbOut){ int st=p.byte1&0xF0; if(st==0x90) ch+="+"+std::to_string(p.byte2)+"/ch"+std::to_string((p.byte1&15)+1)+" "; if(st==0x80) ch+="-"+std::to_string(p.byte2)+" "; }
+  simUsbOut.clear(); printf("Am gespielt:  %s\n", ch.c_str());
+  CHECK(ch.find("+45/ch3")!=std::string::npos && ch.find("+57/ch3")!=std::string::npos && ch.find("+60/ch3")!=std::string::npos && ch.find("+52/ch3")!=std::string::npos, "Am erkannt (A2 + A3 C4 E3) auf Kanal 3");
+  CHECK(ch.find("-45")!=std::string::npos, "Akkord endet bei Stille");
+  int ons=0; for(size_t i=0;i<ch.size();i++) if(ch[i]=='+') ons++;
+  CHECK(ons==4, "genau ein Akkord, keine Fehlerkennungen");
   printf("\n%s (%d Fehler)\n", fails?"FEHLER":"Alles ok", fails); return fails?1:0;
 }

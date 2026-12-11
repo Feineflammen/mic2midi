@@ -2,6 +2,10 @@
 
 Firmware (`firmware/`) und Akkordlabor (`app/`).
 
+## Akkordlabor – 2026-12-11 (3)
+- Gerät-Tab: vierter Modus „Akkord erkennen“ (ab Firmware 0.7.0, sonst ausgeblendet), auf dem Handy als 2 × 2
+- Live-Anzeige benennt mehrere gleichzeitige Töne als Akkord (z. B. „Am“, „Cmaj7“)
+
 ## Akkordlabor – 2026-12-11 (2)
 - Gerät-Tab: Schalter „Neuer Anstoß = neue Note“ (ab Firmware 0.6.0, bei älterer Firmware ausgeblendet)
 
@@ -11,6 +15,16 @@ Firmware (`firmware/`) und Akkordlabor (`app/`).
 - Lernmodus: das gewählte Gerät bleibt ausgewählt, wenn es sich neu verbindet (vorher sprang die Auswahl auf das erste Gerät)
 
 ## Firmware
+
+### 0.7.0 – 2026-12-11
+- **Neuer Modus „Akkord erkennen“** (LED orange): Hineingespielte Akkorde von Gitarre, Klavier o. Ä. werden erkannt und als MIDI-Akkord gespielt
+  - FFT über 256 ms, Spektralspitzen → 12 Tonklassen (Chroma), Abgleich mit Vorlagen, die die Obertöne echter Instrumente enthalten
+  - Dur, Moll, 7, maj7, m7, sus2, sus4, dim, aug, 5; Einzeltöne ergeben keinen Akkord
+  - Basston entscheidet bei gleichen Tönen (Am7/C6, Dsus4/Gsus2, Cmaj7/Em), Akkorde der Tonart leicht bevorzugt
+  - Wartet nach dem Anschlag, bis das Messfenster den neuen Klang enthält; kein Flattern beim Ausklingen
+  - Im PC-Test: 32/32 Grundakkorde, 13/13 nicht zum Abstimmen benutzte Akkorde, robust gegen Verstimmung (±25 Cent), Rauschen und leisen Anschlag; Verzögerung 150–185 ms
+- Taste schaltet jetzt durch vier Modi; SysEx `02 03` wählt den neuen Modus
+- `chord.h` (plattformunabhängig), Test `chord_test`, Gerätesimulation spielt Am in den Erkennungsmodus
 
 ### 0.6.1 – 2026-12-11
 Nach der zweiten Tin-Whistle-Aufnahme (Auld Lang Syne):

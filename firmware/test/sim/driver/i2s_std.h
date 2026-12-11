@@ -22,9 +22,10 @@ struct i2s_std_config_t{i2s_std_clk_config_t clk_cfg; i2s_std_slot_config_t slot
 inline esp_err_t i2s_new_channel(i2s_chan_config_t*,void*,i2s_chan_handle_t*){return 0;}
 inline esp_err_t i2s_channel_init_std_mode(i2s_chan_handle_t,i2s_std_config_t*){return 0;}
 inline esp_err_t i2s_channel_enable(i2s_chan_handle_t){return 0;}
-extern float simHz; extern uint32_t simMs;
+extern float simHz; extern uint32_t simMs; extern float simChord[8]; extern int simChordN;
 inline esp_err_t i2s_channel_read(i2s_chan_handle_t,void* buf,size_t size,size_t* got,uint32_t){
-  static double ph=0; int32_t* b=(int32_t*)buf; size_t n=size/4;
+  static double ph=0, cph[8]={0}; int32_t* b=(int32_t*)buf; size_t n=size/4;
   for(size_t i=0;i<n;i++){ double v=0; if(simHz>0){ ph+=2*M_PI*simHz/16000; v=0.02*(sin(ph)+0.5*sin(2*ph)+0.3*sin(3*ph)); }
+    for(int c=0;c<simChordN;c++){ cph[c]+=2*M_PI*simChord[c]/16000; for(int h=1;h<=5;h++) if(simChord[c]*h<7800) v+=0.008/h*sin(h*cph[c]); }
     b[i]=((int32_t)(v*8388607))<<8; }
   *got=size; simMs+= (uint32_t)(n*1000/16000); return 0; }

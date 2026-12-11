@@ -9,6 +9,11 @@ g++ -O2 -std=c++17 -Wall -Wno-unused-function test/host_test.cpp -o "$BUILD/host
 "$BUILD/host_test"
 
 echo
+echo "== chord_test: Akkorderkennung mit künstlichen Gitarren- und Klavierakkorden =="
+g++ -O2 -std=c++17 -Wall -Wno-unused-function test/chord_test.cpp -o "$BUILD/chord_test"
+"$BUILD/chord_test"
+
+echo
 echo "== Gerätesimulation: komplette Firmware mit nachgebautem Mikro, Taste, USB-MIDI =="
 # Firmware ohne Bluetooth übersetzen, Arduino-/ESP-Schnittstellen kommen aus test/sim/
 sed 's#// \#define BLE_STACK 0#\#define BLE_STACK 0#' Mic2MIDI/Mic2MIDI.ino > "$BUILD/sim_fw.cpp"

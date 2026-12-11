@@ -445,7 +445,9 @@
       display: block; margin: 0 0 5px 2px; color: var(--muted);
       font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
     }
-    .dev-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .dev-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .dev-modes:has(#devModeDetect[hidden]) { grid-template-columns: repeat(3, 1fr); }
+    .dev-mode[hidden] { display: none; }
     .dev-mode {
       min-height: 52px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
       color: var(--text); background: #202638; font-weight: 800; font-size: .8rem; cursor: pointer;
@@ -472,6 +474,8 @@
     @media (max-width: 520px) {
       .device-card { padding: 11px; }
       .dev-mode { min-height: 46px; font-size: .7rem; }
+      .dev-modes { grid-template-columns: repeat(2, 1fr); }
+      .dev-modes:has(#devModeDetect[hidden]) { grid-template-columns: repeat(3, 1fr); }
       .dev-switch { font-size: .72rem; }
     }
     /* ===== GERÄT-TAB – Ende ===== */
@@ -715,6 +719,7 @@
             <button class="dev-mode" data-mode="0"><i style="background:#3d6bff"></i>Mono</button>
             <button class="dev-mode" data-mode="1"><i style="background:#ff4d4d"></i>Powerchord</button>
             <button class="dev-mode" data-mode="2"><i style="background:#b04dff"></i>Grundton-Akkord</button>
+            <button class="dev-mode" data-mode="3" id="devModeDetect" hidden><i style="background:#ff8a1f"></i>Akkord erkennen</button>
           </div>
         </div>
 
@@ -1716,7 +1721,9 @@
     const SCALE_IDS = Object.keys(modes);                 // Reihenfolge = Skalen-Index im Gerät
     const KEY_NAMES = ['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','B♭','H'];
     const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B♭','H'];
-    const MODE_NAMES = ['Mono','Powerchord','Grundton-Akkord'];
+    const MODE_NAMES = ['Mono','Powerchord','Grundton-Akkord','Akkord erkennen'];
+    const held = new Map();                 // Noten, die das Gerät gerade hält (Taste -> Kanal)
+    const atLeast = (v, maj, min) => { const [a, b] = v.split('.').map(Number); return a > maj || (a === maj && b >= min); };
 
     const $ = sel => document.querySelector(sel);
     const ui = {
@@ -1766,7 +1773,11 @@
       if (d[0] === 0xF0) {
         if (d.length < 6 || d[1] !== HDR[1] || d[2] !== HDR[2] || d[3] !== HDR[3]) return;
         clearTimeout(answerTimer);
-        if (d[4] === CMD.version && d.length >= 9) { version = `${d[5]}.${d[6]}.${d[7]}`; if (cfg) showConfig(); }
+        if (d[4] === CMD.version && d.length >= 9) {
+          version = `${d[5]}.${d[6]}.${d[7]}`;
+          document.querySelector('#devModeDetect').hidden = !atLeast(version, 0, 7);   // Akkorderkennung ab 0.7.0
+          if (cfg) showConfig();
+        }
         if (d[4] === CMD.config && d.length >= 15) {
           cfg = { key: d[5], scale: d[6], snap: !!d[7], mode: d[8], melody: !!d[9], bend: !!d[10], gate: d[11], melCh: d[12], choCh: d[13],
                   retrig: d.length >= 16 ? !!d[14] : undefined };
@@ -1775,9 +1786,21 @@
         return;
       }
       const st = d[0] & 0xF0;
+      const noteName = n => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
       if (st === 0x90 && d[2] > 0) {
-        ui.lastNote.textContent = NOTE_NAMES[d[1] % 12] + (Math.floor(d[1] / 12) - 1);
-        ui.lastInfo.textContent = `Note ${d[1]} · Anschlag ${d[2]} · Kanal ${(d[0] & 15) + 1}` + (cfg ? ` · ${MODE_NAMES[cfg.mode]}` : '');
+        held.set(d[1], d[0] & 15);
+        // Mehrere Töne gleichzeitig: als Akkord benennen (tiefster Ton = Bass)
+        const notes = [...held.keys()].sort((a, b) => a - b);
+        if (notes.length >= 2) {
+          const bass = notes[0];
+          ui.lastNote.textContent = chordLabel(bass % 12, notes.map(n => n - bass));
+          ui.lastInfo.textContent = `Akkord · ${notes.map(noteName).join(' ')} · Kanal ${(d[0] & 15) + 1}` + (cfg ? ` · ${MODE_NAMES[cfg.mode]}` : '');
+        } else {
+          ui.lastNote.textContent = noteName(d[1]);
+          ui.lastInfo.textContent = `Note ${d[1]} · Anschlag ${d[2]} · Kanal ${(d[0] & 15) + 1}` + (cfg ? ` · ${MODE_NAMES[cfg.mode]}` : '');
+        }
+      } else if (st === 0x80 || (st === 0x90 && d[2] === 0)) {
+        held.delete(d[1]);
       }
     }
 
@@ -1800,7 +1823,7 @@
       if (inP && input !== inP) inP.addEventListener('midimessage', onMessage);
       input = inP || null; output = outP || null;
       if (!input || !output) { setStatus('Kein Mic2MIDI gefunden. Per USB anschließen.', 'warn'); ui.body.classList.add('disabled'); return; }
-      cfg = null; version = null;
+      cfg = null; version = null; held.clear();
       setStatus(`Frage ${output.name || 'Gerät'} ab …`);
       send(CMD.version); send(CMD.config);
       clearTimeout(answerTimer);

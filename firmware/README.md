@@ -39,7 +39,7 @@ Zum Hochladen: BOOT gedrückt halten, RESET drücken, BOOT loslassen. Nach dem H
 
 | Taste | Wirkung | LED |
 |---|---|---|
-| kurz | nächster Modus | blau = Mono, rot = Powerchord, lila = Grundton-Akkord |
+| kurz | nächster Modus | blau = Mono, rot = Powerchord, lila = Grundton-Akkord, orange = Akkord erkennen |
 | doppelt | Einrasten auf die Skala an/aus | grün = an, gelb = aus |
 | halten (1 s) | Tonart einsingen: Grundton singen, dann loslassen | weiß, kurz grün bei erkanntem Ton |
 | halten (4 s) | beim Loslassen Bluetooth 60 s auffindbar | cyan |
@@ -51,6 +51,7 @@ Jede gesendete MIDI-Nachricht blitzt weiß. Nach dem Einschalten ist Bluetooth 6
 - **Mono**: die gesungene Note, optional mit Pitch Bend
 - **Powerchord**: Grundton, Quinte und Oktave in Gitarrenlage (ab tiefem E)
 - **Grundton-Akkord**: Der gesungene Ton ist der Grundton, die Tonart bestimmt Dur oder Moll. In E-Moll wird aus E ein Em, aus G ein G-Dur, aus A ein Am. Töne außerhalb der Skala werden zum Powerchord. Gemeinsame Töne klingen bei Wechseln weiter
+- **Akkord erkennen** (ab 0.7.0): Für hineingespielte Akkorde, z. B. von Gitarre oder Klavier. Das Gerät erkennt den Akkord und spielt ihn als MIDI-Akkord in Gitarrenlage. Erkannt werden Dur, Moll, 7, maj7, m7, sus2, sus4, dim, aug und Powerchords (5). Der Basston entscheidet bei gleichen Tönen, z. B. Am7 statt C6. Akkorde aus der eingestellten Tonart werden leicht bevorzugt. Einzelne Töne ergeben keinen Akkord. Verzögerung ca. 150–190 ms nach dem Anschlag, weil für tiefe Töne ein langes Messfenster nötig ist: gut für Begleitung, nicht für schnelle Riffs. Bei langsamem Strum erscheint kurz zuerst Grundton + Quinte, dann der volle Akkord
 
 **Neuer Anstoß = neue Note** (Standard: an): Ein Zungenstoß, eine neue Silbe oder eine kurze Pause ab ~5 ms schlägt die Note neu an, auch wenn die Tonhöhe gleich bleibt. Ohne Pause reicht ein Lautstärke-Einbruch von etwa 10–12 dB. Vibrato und Tremolo bis ±6 dB lösen nichts aus. Bleibt die Tonhöhe nach dem Anstoß gleich, kommt die neue Note nach 56 ms, weil die Finger oft kurz nach der Zunge wechseln. Ein Wechsel auf einen anderen Ton kommt sofort. Abschaltbar im Gerät-Tab.
 
@@ -65,7 +66,7 @@ Voreinstellung: E-Moll-Pentatonik, MIDI-Kanal 1.
 | cmd | Daten | Bedeutung |
 |---|---|---|
 | 01 | key scale snap | Tonart 0–11, Skala 0–14 (Reihenfolge wie im Akkordlabor), Einrasten 0/1 |
-| 02 | mode | 0 Mono, 1 Powerchord, 2 Grundton-Akkord |
+| 02 | mode | 0 Mono, 1 Powerchord, 2 Grundton-Akkord, 3 Akkord erkennen (ab 0.7.0) |
 | 03 | gate | Rauschsperre, z. B. 50 = −50 dBFS |
 | 04 | melody bend | Melodie im Akkordmodus 0/1, Pitch Bend 0/1 |
 | 05 | melodyCh chordCh | MIDI-Kanäle 1–16 |
@@ -98,6 +99,7 @@ cd firmware
 ```
 
 - **host_test**: Tonhöhe (82 Hz bis 2,3 kHz, auch mit starken Obertönen), Latenz je Tonlage, Modi, Akkordwahl, Anstoß-Erkennung (Zungenstoß, Silben, Tremolo, Ausklingen), Stille
+- **chord_test**: Akkorderkennung mit künstlich angeschlagenen Gitarren- und Klavierakkorden: 16 Grundakkorde, Akkordfolge, verstimmt, verrauscht, leise, langsamer Strum und 13 Akkorde, die nicht zum Abstimmen benutzt wurden
 - **Gerätesimulation** (`test/sim/`): die komplette Firmware mit nachgebautem Mikro, Taste und USB-MIDI. Prüft das SysEx-Protokoll, Grundton-Akkorde, das Einsingen der Tonart und den Moduswechsel per Taste
 
 GitHub Actions führt beide Tests bei jeder Änderung aus und kompiliert die Firmware für den ESP32-S3.

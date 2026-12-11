@@ -18,10 +18,11 @@ Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über
 
 ## Was es kann
 
-- **Drei Modi**, umschaltbar mit der Taste:
+- **Vier Modi**, umschaltbar mit der Taste:
   - **Mono** (LED blau): die gesungene Note, optional mit Pitch Bend
   - **Powerchord** (rot): Grundton, Quinte und Oktave in Gitarrenlage
   - **Grundton-Akkord** (lila): Der gesungene Ton ist der Grundton, die Tonart macht daraus Dur oder Moll
+  - **Akkord erkennen** (orange): Gitarre oder Klavier hineinspielen, der erkannte Akkord kommt als MIDI heraus (ca. 150–190 ms Verzögerung)
 - **Neuer Anstoß = neue Note**: Zungenstoß oder Silbe schlägt neu an, auch bei gleicher Tonhöhe (Tin Whistle, Flöte, Gesang)
 - **Tonart einsingen**: Taste 1 s halten, Grundton singen, loslassen
 - **Erkennt** etwa 70 Hz bis 2,5 kHz (C♯2 bis D♯7), von der tiefen Männerstimme bis zum Pfeifen
