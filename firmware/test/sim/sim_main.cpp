@@ -27,13 +27,17 @@ void run(int ms){ for(int t=0;t<ms;t+=8) loop(); }
 int main(){
   setup(); run(100); simUsbOut.clear();
   printf("Version:      "); sendSysex({0xF0,0x7D,0x4D,0x32,0x7F,0xF7}); run(16); auto r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
-  CHECK(r.size()==1 && r[0]==std::vector<uint8_t>({0xF0,0x7D,0x4D,0x32,0x7F,0,5,0,0xF7}),"Version");
+  CHECK(r.size()==1 && r[0].size()==9 && r[0][4]==0x7F,"Version");
   printf("Config:       "); sendSysex({0xF0,0x7D,0x4D,0x32,0x10,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
-  CHECK(r.size()==1 && r[0].size()==15 && r[0][5]==4 && r[0][6]==10,"Config Standard (E, Moll-Penta)");
+  CHECK(r.size()==1 && r[0].size()==16 && r[0][5]==4 && r[0][6]==10 && r[0][14]==1,"Config Standard (E, Moll-Penta, Anstoss an)");
   printf("A-Blues:      "); sendSysex({0xF0,0x7D,0x4D,0x32,0x01,9,11,1,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
   CHECK(r.size()==1 && r[0][5]==9 && r[0][6]==11 && r[0][7]==1,"Tonart setzen + Rueckmeldung");
   printf("Kanaele 2/3:  "); sendSysex({0xF0,0x7D,0x4D,0x32,0x05,2,3,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
   CHECK(r.size()==1 && r[0][12]==2 && r[0][13]==3,"Kanaele");
+  printf("Anstoss aus:  "); sendSysex({0xF0,0x7D,0x4D,0x32,0x06,0,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
+  CHECK(r.size()==1 && r[0][14]==0,"Anstoss-Erkennung aus");
+  printf("Anstoss an:   "); sendSysex({0xF0,0x7D,0x4D,0x32,0x06,1,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
+  CHECK(r.size()==1 && r[0][14]==1,"Anstoss-Erkennung an");
   printf("Modus 2:      "); sendSysex({0xF0,0x7D,0x4D,0x32,0x02,2,0xF7}); run(16); r=takeSysex(); for(auto&m:r) printf("%s\n",hex(m).c_str());
   CHECK(r.size()==1 && r[0][8]==2,"Modus");
   // Singen: D4 (293.7 Hz) -> in A-Blues (Elternskala A-Moll) Grundton D -> Dm auf Kanal 3

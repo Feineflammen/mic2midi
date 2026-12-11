@@ -459,6 +459,7 @@
     .dev-switches { display: grid; gap: 6px; }
     .dev-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 11px; background: #1b2131; font-size: .8rem; }
     .dev-switch small { display: block; color: var(--muted); font-size: .68rem; margin-top: 2px; }
+    .dev-switch[hidden] { display: none; }
     .dev-switch input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
     .dev-gate { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
     .dev-gate input { width: 100%; accent-color: var(--accent); }
@@ -727,6 +728,7 @@
         </div>
 
         <div class="dev-switches">
+          <label class="dev-switch" id="devRetrigRow" hidden><div>Neuer Anstoß = neue Note<small>Zunge, Silbe oder kurze Pause schlägt neu an, auch bei gleicher Tonhöhe (Tin Whistle, Flöte, Gesang)</small></div><input type="checkbox" id="devRetrig"></label>
           <label class="dev-switch"><div>Auf Skala einrasten<small>Gesungene Töne springen zum nächsten Skalenton</small></div><input type="checkbox" id="devSnap"></label>
           <label class="dev-switch"><div>Melodie im Akkordmodus<small>Zusätzlich den gesungenen Ton senden</small></div><input type="checkbox" id="devMelody"></label>
           <label class="dev-switch"><div>Pitch Bend (Mono)<small>Vibrato und Gleiten übertragen, ±2 Halbtöne</small></div><input type="checkbox" id="devBend"></label>
@@ -1710,7 +1712,7 @@
   (() => {
     // SysEx-Protokoll der Firmware: F0 7D 4D 32 <cmd> ... F7
     const HDR = [0xF0, 0x7D, 0x4D, 0x32];
-    const CMD = { keyScale: 0x01, mode: 0x02, gate: 0x03, melodyBend: 0x04, channels: 0x05, config: 0x10, version: 0x7F };
+    const CMD = { keyScale: 0x01, mode: 0x02, gate: 0x03, melodyBend: 0x04, channels: 0x05, retrigger: 0x06, config: 0x10, version: 0x7F };
     const SCALE_IDS = Object.keys(modes);                 // Reihenfolge = Skalen-Index im Gerät
     const KEY_NAMES = ['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','B♭','H'];
     const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B♭','H'];
@@ -1721,7 +1723,8 @@
       status: $('#devStatus'), connect: $('#devConnect'), ports: $('#devPorts'), inSel: $('#devIn'), outSel: $('#devOut'),
       body: $('#devBody'), modes: $('#devModes'), key: $('#devKey'), scale: $('#devScale'), take: $('#devTake'),
       snap: $('#devSnap'), melody: $('#devMelody'), bend: $('#devBend'), gate: $('#devGate'), gateValue: $('#devGateValue'),
-      melCh: $('#devMelCh'), choCh: $('#devChoCh'), lastNote: $('#devLastNote'), lastInfo: $('#devLastInfo')
+      melCh: $('#devMelCh'), choCh: $('#devChoCh'), lastNote: $('#devLastNote'), lastInfo: $('#devLastInfo'),
+      retrig: $('#devRetrig'), retrigRow: $('#devRetrigRow')
     };
 
     let access = null, input = null, output = null;
@@ -1751,6 +1754,8 @@
       ui.snap.checked = cfg.snap; ui.melody.checked = cfg.melody; ui.bend.checked = cfg.bend;
       ui.gate.value = cfg.gate; ui.gateValue.textContent = `−${cfg.gate} dBFS`;
       ui.melCh.value = cfg.melCh; ui.choCh.value = cfg.choCh;
+      ui.retrigRow.hidden = cfg.retrig === undefined;        // erst ab Firmware 0.6.0
+      if (cfg.retrig !== undefined) ui.retrig.checked = cfg.retrig;
       ui.body.classList.remove('disabled');
       const v = version ? ` · Firmware ${version}` : '';
       setStatus(`Verbunden: ${output?.name || 'Mic2MIDI'}${v} · ${KEY_NAMES[cfg.key].split(' ')[0]} ${modes[SCALE_IDS[cfg.scale]]?.label || ''}`, 'connected');
@@ -1763,7 +1768,8 @@
         clearTimeout(answerTimer);
         if (d[4] === CMD.version && d.length >= 9) { version = `${d[5]}.${d[6]}.${d[7]}`; if (cfg) showConfig(); }
         if (d[4] === CMD.config && d.length >= 15) {
-          cfg = { key: d[5], scale: d[6], snap: !!d[7], mode: d[8], melody: !!d[9], bend: !!d[10], gate: d[11], melCh: d[12], choCh: d[13] };
+          cfg = { key: d[5], scale: d[6], snap: !!d[7], mode: d[8], melody: !!d[9], bend: !!d[10], gate: d[11], melCh: d[12], choCh: d[13],
+                  retrig: d.length >= 16 ? !!d[14] : undefined };
           showConfig();
         }
         return;
@@ -1834,6 +1840,7 @@
     ui.bend.addEventListener('change', sendMB);
     ui.gate.addEventListener('input', () => { ui.gateValue.textContent = `−${ui.gate.value} dBFS`; });
     ui.gate.addEventListener('change', () => send(CMD.gate, Number(ui.gate.value)));
+    ui.retrig.addEventListener('change', () => send(CMD.retrigger, ui.retrig.checked ? 1 : 0));
     const sendCh = () => send(CMD.channels, Number(ui.melCh.value), Number(ui.choCh.value));
     ui.melCh.addEventListener('change', sendCh);
     ui.choCh.addEventListener('change', sendCh);

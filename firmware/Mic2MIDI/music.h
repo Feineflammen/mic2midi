@@ -39,6 +39,7 @@ struct Config {
   Mode    mode = MODE_MONO;
   bool    melodyInChord = false;    // im Akkordmodus zusätzlich die Melodie senden
   bool    pitchBend = false;        // Mono: Feinstimmung per Pitch Bend (±2 HT)
+  bool    retrigger = true;         // neuer Anstoß (Zunge, Silbe) = neue Note, auch bei gleicher Tonhöhe
   float   gateDb = -50.0f;          // Rauschsperre in dBFS
   uint8_t melodyChannel = 1;        // 1..16
   uint8_t chordChannel = 1;         // 1..16
@@ -143,17 +144,25 @@ class Engine {
   int changeHops = 3;     // Tonwechsel nach 24 ms Stabilität
   int releaseHops = 8;    // Note-Off nach 64 ms Stille
   float minConfidence = 0.8f;
+  // Anstoß-Erkennung: kurze Lücke ODER Pegel-Einbruch mit Wiederanstieg
+  int   gapHops = 2;      // Lücke ab 16 ms zählt als neuer Anstoß
+  float dipDb = 9.0f;     // so weit muss der Pegel unter den letzten Spitzenwert fallen …
+  float riseDb = 6.0f;    // … und danach wieder steigen
+  int   dipMaxHops = 12;  // Einbruch muss innerhalb ~100 ms zurückkommen (sonst Ausklingen)
 
   explicit Engine(MidiSink& sink) : out_(sink) {}
 
   // hz = 0 bedeutet: kein Ton erkannt
   void process(float hz, float confidence, float levelDb) {
     bool voiced = !muted && hz > 0 && confidence >= minConfidence && levelDb > cfg.gateDb;
+    trackDip(levelDb);
     if (!voiced) {
       candCount_ = 0;
       if (melody_ >= 0 && (muted || ++silent_ >= releaseHops)) allOff();
       return;
     }
+    // Ton kommt nach kurzer Lücke zurück, Note klingt noch -> Anstoß
+    if (cfg.retrigger && melody_ >= 0 && silent_ >= gapHops) markOnset();
     silent_ = 0;
     float midi = hzToMidiLocal(hz);
     int cand = cfg.snap ? snapToScale(midi, cfg) : (int)lroundf(midi);
@@ -163,7 +172,13 @@ class Engine {
     if (cand == candNote_) ++candCount_; else { candNote_ = cand; candCount_ = 1; }
 
     int needed = melody_ < 0 ? onsetHops : changeHops;
-    if (cand != melody_ && candCount_ >= needed) startNote(cand, velocityFromDb(levelDb));
+    if (retrigPending_ && candCount_ >= onsetHops) {
+      retrigPending_ = false;
+      retriggerNote(cand, velocityFromDb(levelDb));
+    } else if (cand != melody_ && candCount_ >= needed) {
+      retrigPending_ = false;
+      startNote(cand, velocityFromDb(levelDb));
+    }
     if (melody_ >= 0 && cfg.mode == MODE_MONO && cfg.pitchBend) sendBend(midi - melody_);
   }
 
@@ -172,6 +187,7 @@ class Engine {
     heldCount_ = 0;
     if (lastBend_ != 0) { out_.pitchBend(cfg.melodyChannel, 0); lastBend_ = 0; }
     melody_ = -1; candNote_ = -1; candCount_ = 0; silent_ = 0;
+    retrigPending_ = false; dipArmed_ = false; peakDb_ = -180;
   }
 
   void setMode(Mode m) { allOff(); cfg.mode = m; }
@@ -179,6 +195,37 @@ class Engine {
 
  private:
   static float hzToMidiLocal(float hz) { return 69.0f + 12.0f * log2f(hz / 440.0f); }
+
+  void markOnset() {
+    retrigPending_ = true;
+    candCount_ = 0;          // nach dem Anstoß die Tonhöhe kurz neu bestätigen
+    dipArmed_ = false;
+  }
+
+  // Pegelverlauf: Spitzenwert folgt nach oben sofort, fällt langsam (0,5 dB pro Schritt).
+  // Fällt der Pegel deutlich darunter und steigt kurz danach wieder, war das ein Anstoß.
+  void trackDip(float levelDb) {
+    if (!cfg.retrigger || melody_ < 0 || muted) { peakDb_ = levelDb; dipArmed_ = false; return; }
+    if (levelDb > peakDb_) peakDb_ = levelDb; else peakDb_ -= 0.5f;
+    if (!dipArmed_) {
+      if (levelDb < peakDb_ - dipDb) { dipArmed_ = true; dipMinDb_ = levelDb; dipHops_ = 0; }
+      return;
+    }
+    if (levelDb < dipMinDb_) dipMinDb_ = levelDb;
+    if (levelDb > dipMinDb_ + riseDb && levelDb > cfg.gateDb) {
+      peakDb_ = levelDb;
+      markOnset();
+    } else if (++dipHops_ > dipMaxHops) {
+      dipArmed_ = false;     // kam nicht zurück: normales Ausklingen
+    }
+  }
+
+  // Neu anschlagen: alle klingenden Töne aus, dann neu an (auch gemeinsame Töne)
+  void retriggerNote(int note, uint8_t vel) {
+    for (int i = 0; i < heldCount_; ++i) out_.noteOff(heldCh_[i], held_[i]);
+    heldCount_ = 0;
+    startNote(note, vel);
+  }
 
   uint8_t velocityFromDb(float db) const {
     float t = (db - cfg.gateDb) / 35.0f;
@@ -228,6 +275,9 @@ class Engine {
   int melody_ = -1, candNote_ = -1, candCount_ = 0, silent_ = 0, lastBend_ = 0;
   uint8_t vel_ = 100;
   uint8_t held_[5], heldCh_[5]; int heldCount_ = 0;
+  bool retrigPending_ = false, dipArmed_ = false;
+  float peakDb_ = -180, dipMinDb_ = 0;
+  int dipHops_ = 0;
 };
 
 }  // namespace m2m

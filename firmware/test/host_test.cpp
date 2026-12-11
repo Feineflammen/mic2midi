@@ -60,6 +60,30 @@ struct Run {
     }
     eng.allOff();
   }
+  // Abschnitte mit Lautstärkeverlauf: amp0 -> amp1 (linear, 1 = normal, 0 = Stille), tremoloDb = Lautstärke-Schwankung
+  struct Seg { int note; int ms; float amp0, amp1, tremoloDb; };
+  void playEnv(const std::vector<Seg>& segs) {
+    float hop[HOP];
+    for (auto& g : segs) {
+      starts.push_back(n);
+      long len = (long)g.ms * SAMPLE_RATE / 1000;
+      float hz = 440.0f * powf(2, (g.note - 69) / 12.0f);
+      for (long i = 0; i < len; i += HOP) {
+        for (int k = 0; k < HOP; ++k) {
+          float pos = (float)(i + k) / len;
+          float amp = g.amp0 + (g.amp1 - g.amp0) * pos;
+          if (g.tremoloDb > 0) amp *= powf(10, g.tremoloDb / 20 * sinf(2 * M_PI * 5.5f * (n + k) / SAMPLE_RATE));
+          float voice = v.next(hz);                       // Phase läuft weiter, wie beim Instrument
+          hop[k] = amp * voice + 0.00002f * ((rand() % 200) - 100) / 100;
+        }
+        n += HOP; log.now = n;
+        an.push(hop, eng.cfg.gateDb);
+        eng.process(an.lastHz, an.lastConfidence, an.lastLevelDb);
+      }
+    }
+    eng.allOff();
+  }
+  int countOn(int note) const { int c = 0; for (auto& e : log.ev) if (e.on && e.note == note) c++; return c; }
   std::string text() const {
     std::string s;
     for (auto& e : log.ev) s += (e.on ? "+" : "-") + nn(e.note) + " ";
@@ -142,6 +166,38 @@ void testModes() {
   CHECK(dur == "C Dm Em F G Am Hdim ", "C-Dur-Stufen falsch");
 }
 
+void testArticulation() {
+  printf("\nAnstoss-Erkennung (gleiche Tonhoehe, neue Note):\n");
+  struct Case { const char* name; std::vector<Run::Seg> segs; int note; int expect; bool retrig; };
+  const int G5 = 79, G4 = 67;
+  std::vector<Case> cases = {
+    {"Tin Whistle, 3x G mit 30-ms-Luecke", {{G5,300,1,1,0},{G5,30,0,0,0},{G5,300,1,1,0},{G5,30,0,0,0},{G5,300,1,1,0},{G5,100,0,0,0}}, G5, 3, true},
+    {"Tin Whistle, 3x G mit 20-ms-Luecke", {{G5,300,1,1,0},{G5,20,0,0,0},{G5,300,1,1,0},{G5,20,0,0,0},{G5,300,1,1,0},{G5,100,0,0,0}}, G5, 3, true},
+    {"Silben ohne Pause (-12 dB fuer 40 ms)", {{G4,300,1,1,0},{G4,40,0.25f,0.25f,0},{G4,300,1,1,0},{G4,100,0,0,0}}, G4, 2, true},
+    {"Gesang mit Tremolo +-3 dB, 1,5 s", {{G4,1500,1,1,3},{G4,100,0,0,0}}, G4, 1, true},
+    {"Ausklingen ueber 1 s (-20 dB)", {{G4,300,1,1,0},{G4,1000,1,0.1f,0},{G4,100,0,0,0}}, G4, 1, true},
+    {"Lange Note, 2 s ruhig", {{G5,2000,1,1,0},{G5,100,0,0,0}}, G5, 1, true},
+    {"3x G mit Luecke, Erkennung AUS", {{G5,300,1,1,0},{G5,30,0,0,0},{G5,300,1,1,0},{G5,30,0,0,0},{G5,300,1,1,0},{G5,100,0,0,0}}, G5, 1, false},
+  };
+  for (auto& c : cases) {
+    Run r; r.eng.cfg.retrigger = c.retrig; r.eng.cfg.mode = MODE_MONO;
+    r.playEnv(c.segs);
+    int got = r.countOn(c.note);
+    printf("  %-40s %d Noten (erwartet %d)%s\n", c.name, got, c.expect, got == c.expect ? "" : "   <--");
+    CHECK(got == c.expect, c.name);
+    // Note-On und Note-Off müssen sich abwechseln (nie zwei Note-On ohne Off dazwischen)
+    int open = 0; bool ok = true;
+    for (auto& e : r.log.ev) { open += e.on ? 1 : -1; if (open > 1 || open < 0) ok = false; }
+    CHECK(ok && open == 0, "An/Aus nicht sauber gepaart");
+  }
+  // Grundton-Akkord: Anstoss schlaegt den ganzen Akkord neu an
+  Run r; r.eng.cfg.mode = MODE_CHORD; r.eng.cfg.key = 7; r.eng.cfg.scale = SCALE_IONIAN;
+  r.playEnv({{G4,300,1,1,0},{G4,30,0,0,0},{G4,300,1,1,0},{G4,100,0,0,0}});
+  int ons = 0; for (auto& e : r.log.ev) if (e.on) ons++;
+  printf("  %-40s %d Note-Ons (erwartet 8 = 2x G-Dur)\n", "Grundton-Akkord, 2x G angestossen", ons);
+  CHECK(ons == 8, "Akkord neu anschlagen");
+}
+
 void testSilence() {
   printf("\nRauschen/Stille erzeugt keine Noten: ");
   Run r; r.play({{-1, 1000}});
@@ -153,6 +209,7 @@ int main() {
   testPitch();
   testLatency();
   testModes();
+  testArticulation();
   testSilence();
   Config b; b.key = 0; b.scale = SCALE_IONIAN;
   printf("\nEinrasten (C-Dur, 61.4 = C#+40ct): %s\n", nn(snapToScale(61.4f, b)).c_str());

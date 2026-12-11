@@ -2,12 +2,22 @@
 
 Firmware (`firmware/`) und Akkordlabor (`app/`).
 
+## Akkordlabor – 2026-12-11 (2)
+- Gerät-Tab: Schalter „Neuer Anstoß = neue Note“ (ab Firmware 0.6.0, bei älterer Firmware ausgeblendet)
+
 ## Akkordlabor – 2026-12-11
 - Neuer Tab **„Gerät“**: Mic2MIDI per USB einstellen (Modus, Tonart, Skala, Einrasten, Rauschsperre, Kanäle), Version anzeigen, Live-Anzeige der gesendeten Noten
 - Akkordnamen für Pentatonik, Blues, Ganzton und Vermindert korrigiert (Benennung über Tonklassen, Slash-Akkorde), Vorzeichen richten sich nach dem Modus
 - Lernmodus: das gewählte Gerät bleibt ausgewählt, wenn es sich neu verbindet (vorher sprang die Auswahl auf das erste Gerät)
 
 ## Firmware
+
+### 0.6.0 – 2026-12-11
+- **Anstoß-Erkennung**: Zungenstoß, neue Silbe oder kurze Pause (ab ~5 ms) schlägt die Note neu an, auch bei gleicher Tonhöhe. Vorher wurden z. B. drei gestoßene G auf der Tin Whistle zu einem langen G
+- Ohne Pause reicht ein Lautstärke-Einbruch von ~10–12 dB mit Wiederanstieg; Tremolo bis ±6 dB und Ausklingen lösen nichts aus
+- Im Grundton-Akkord-Modus wird beim Anstoß der ganze Akkord neu angeschlagen
+- SysEx `06`: Anstoß-Erkennung an/aus; Einstellungs-Antwort `10` hat ein Byte mehr (`retrig`)
+- PC-Test prüft Zungenstoß, Silben, Tremolo, Ausklingen
 
 ### 0.5.0 – 2026-12-11
 - Akkordmodus neu: **Grundton-Akkord**. Der gesungene Ton ist der Grundton, die Tonart bestimmt die Akkordart. Kein Raten und keine Wartezeit mehr (vorher +128 ms)

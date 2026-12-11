@@ -1,5 +1,5 @@
 // Mic2MIDI – ESP32-S3 Super Mini + INMP441
-#define FW_VERSION "0.5.0"   // Änderungen: siehe CHANGELOG.md
+#define FW_VERSION "0.6.0"   // Änderungen: siehe CHANGELOG.md
 // Singen/Pfeifen/Instrument -> MIDI über USB, Bluetooth LE und DIN gleichzeitig.
 //
 // Arduino IDE: Board "ESP32S3 Dev Module", ESP32-Core 3.x
@@ -265,6 +265,7 @@ static void saveConfig() {
   prefs.putFloat("gate", engine.cfg.gateDb);
   prefs.putUChar("mch", engine.cfg.melodyChannel);
   prefs.putUChar("cch", engine.cfg.chordChannel);
+  prefs.putBool("retrig", engine.cfg.retrigger);
 }
 static void loadConfig() {
   Config& c = engine.cfg;
@@ -278,6 +279,7 @@ static void loadConfig() {
   c.gateDb = prefs.getFloat("gate", c.gateDb);
   c.melodyChannel = prefs.getUChar("mch", c.melodyChannel);
   c.chordChannel  = prefs.getUChar("cch", c.chordChannel);
+  c.retrigger     = prefs.getBool("retrig", c.retrigger);
   if (c.melodyChannel < 1 || c.melodyChannel > 16) c.melodyChannel = 1;
   if (c.chordChannel < 1 || c.chordChannel > 16) c.chordChannel = 1;
 }
@@ -288,10 +290,11 @@ static void loadConfig() {
 //   03 gate                  Rauschsperre als positive dB-Zahl, z. B. 50 = -50 dBFS
 //   04 melody bend           Melodie im Akkordmodus 0/1, Pitch Bend im Mono-Modus 0/1
 //   05 melodyCh chordCh      MIDI-Kanäle 1-16
+//   06 retrig                Anstoß-Erkennung 0/1 (neuer Anstoß = neue Note)
 //   10                       Einstellungen abfragen
 //   7F                       Version abfragen
 // Antworten (vom Gerät):
-//   10 key scale snap mode melody bend gate melodyCh chordCh   – nach jeder Änderung und auf Anfrage
+//   10 key scale snap mode melody bend gate melodyCh chordCh retrig   – nach jeder Änderung und auf Anfrage
 //   7F major minor patch
 static uint8_t sysex[32];
 static int sysexLen = 0;
@@ -328,7 +331,7 @@ static void sendConfig() {
   uint8_t msg[] = {0xF0, 0x7D, 0x4D, 0x32, 0x10,
                    c.key, c.scale, (uint8_t)c.snap, (uint8_t)c.mode,
                    (uint8_t)c.melodyInChord, (uint8_t)c.pitchBend, (uint8_t)gate,
-                   c.melodyChannel, c.chordChannel, 0xF7};
+                   c.melodyChannel, c.chordChannel, (uint8_t)c.retrigger, 0xF7};
   usbSendSysex(msg, sizeof(msg));
 }
 
@@ -361,6 +364,9 @@ static void handleSysex(const uint8_t* m, int n) {
     engine.allOff();
     if (m[5] >= 1 && m[5] <= 16) c.melodyChannel = m[5];
     if (m[6] >= 1 && m[6] <= 16) c.chordChannel = m[6];
+  } else if (cmd == 0x06 && n >= 7) {
+    engine.allOff();
+    c.retrigger = m[5] != 0;
   } else return;
   configChanged();
   ledNotice(0, 60, 0, 200);

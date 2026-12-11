@@ -52,6 +52,8 @@ Jede gesendete MIDI-Nachricht blitzt weiß. Nach dem Einschalten ist Bluetooth 6
 - **Powerchord**: Grundton, Quinte und Oktave in Gitarrenlage (ab tiefem E)
 - **Grundton-Akkord**: Der gesungene Ton ist der Grundton, die Tonart bestimmt Dur oder Moll. In E-Moll wird aus E ein Em, aus G ein G-Dur, aus A ein Am. Töne außerhalb der Skala werden zum Powerchord. Gemeinsame Töne klingen bei Wechseln weiter
 
+**Neuer Anstoß = neue Note** (Standard: an): Ein Zungenstoß, eine neue Silbe oder eine kurze Pause ab ~5 ms schlägt die Note neu an, auch wenn die Tonhöhe gleich bleibt. Ohne Pause reicht ein Lautstärke-Einbruch von etwa 10–12 dB. Vibrato und Tremolo bis ±6 dB lösen nichts aus. Abschaltbar im Gerät-Tab.
+
 Voreinstellung: E-Moll-Pentatonik, MIDI-Kanal 1.
 
 **Latenz** (Ton beginnt bis Note-On, gemessen im PC-Test): ca. 16–32 ms ab A4 aufwärts, 32–40 ms im mittleren Stimmbereich, ~50 ms bei sehr tiefen Tönen (E2). Dazu kommen ~8 ms I2S-Puffer.
@@ -67,11 +69,12 @@ Voreinstellung: E-Moll-Pentatonik, MIDI-Kanal 1.
 | 03 | gate | Rauschsperre, z. B. 50 = −50 dBFS |
 | 04 | melody bend | Melodie im Akkordmodus 0/1, Pitch Bend 0/1 |
 | 05 | melodyCh chordCh | MIDI-Kanäle 1–16 |
+| 06 | retrig | Neuer Anstoß = neue Note 0/1 |
 | 10 | – | Einstellungen abfragen |
 | 7F | – | Version abfragen |
 
 Das Gerät antwortet nach jeder Änderung, auch per Taste, und auf Anfrage mit
-`F0 7D 4D 32 10 key scale snap mode melody bend gate melodyCh chordCh F7`,
+`F0 7D 4D 32 10 key scale snap mode melody bend gate melodyCh chordCh retrig F7` (`retrig` ab 0.6.0),
 auf `7F` mit `F0 7D 4D 32 7F major minor patch F7`.
 
 Beispiel A-Blues mit Einrasten: `F0 7D 4D 32 01 09 0B 01 F7`
@@ -94,7 +97,7 @@ cd firmware
 ./test/run_tests.sh
 ```
 
-- **host_test**: Tonhöhe (82 Hz bis 2,3 kHz, auch mit starken Obertönen), Latenz je Tonlage, Modi, Akkordwahl, Stille
+- **host_test**: Tonhöhe (82 Hz bis 2,3 kHz, auch mit starken Obertönen), Latenz je Tonlage, Modi, Akkordwahl, Anstoß-Erkennung (Zungenstoß, Silben, Tremolo, Ausklingen), Stille
 - **Gerätesimulation** (`test/sim/`): die komplette Firmware mit nachgebautem Mikro, Taste und USB-MIDI. Prüft das SysEx-Protokoll, Grundton-Akkorde, das Einsingen der Tonart und den Moduswechsel per Taste
 
 GitHub Actions führt beide Tests bei jeder Änderung aus und kompiliert die Firmware für den ESP32-S3.
