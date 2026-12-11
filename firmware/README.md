@@ -63,6 +63,8 @@ Voreinstellung: E-Moll-Pentatonik, MIDI-Kanal 1.
 
 `F0 7D 4D 32 <cmd> <daten> F7`
 
+`7D` ist die Hersteller-ID für Eigenbau. Für verkaufte Geräte wird sie in `SYSEX_ID` durch eine eigene ersetzt (1 oder 3 Byte), siehe „Für Hersteller“ in der [Haupt-README](../README.md#für-hersteller).
+
 | cmd | Daten | Bedeutung |
 |---|---|---|
 | 01 | key scale snap | Tonart 0–11, Skala 0–14 (Reihenfolge wie im Akkordlabor), Einrasten 0/1 |

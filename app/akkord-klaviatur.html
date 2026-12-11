@@ -471,6 +471,8 @@
     .dev-live span { color: var(--muted); font-size: .72rem; }
     .dev-help { color: var(--muted); font-size: .7rem; line-height: 1.45; }
     .dev-help b { color: var(--text); }
+    .dev-repo { margin-top: 6px; }
+    .dev-help a { color: var(--accent, #8fb4ff); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
     @media (max-width: 520px) {
       .device-card { padding: 11px; }
       .dev-mode { min-height: 46px; font-size: .7rem; }
@@ -762,6 +764,10 @@
         Alles wird <b>auf dem Gerät gespeichert</b>. Danach läuft es auch ohne Rechner direkt am Synth.<br>
         Am Gerät: <b>kurz</b> = Modus · <b>doppelt</b> = Einrasten · <b>1 s halten</b> + Grundton singen = Tonart · <b>4 s halten</b> = Bluetooth koppeln.<br>
         Verbindung per USB. Der Browser fragt einmal nach der Erlaubnis für „Systemexklusive Nachrichten“.
+      </p>
+      <p class="dev-help dev-repo">
+        Bauanleitung, Firmware, Gehäuse und Kurzanleitung:
+        <a href="https://github.com/Feineflammen/mic2midi" target="_blank" rel="noopener">github.com/Feineflammen/mic2midi</a>
       </p>
     </section>
     <!-- ===== GERÄT-TAB – Ende ===== -->
@@ -1715,8 +1721,12 @@
   <!-- ===== GERÄT-TAB (Mic2MIDI) – Skript ===== -->
   <script>
   (() => {
-    // SysEx-Protokoll der Firmware: F0 7D 4D 32 <cmd> ... F7
-    const HDR = [0xF0, 0x7D, 0x4D, 0x32];
+    // SysEx-Protokoll der Firmware: F0 <MFR_ID> 4D 32 <cmd> ... F7
+    // MFR_ID muss zu SYSEX_ID in der Firmware passen (Standard 7D = Eigenbau,
+    // Hersteller tragen ihre eigene ID ein: 1 Byte oder 3 Byte mit 00 vorne).
+    const MFR_ID = [0x7D];
+    const HDR = [0xF0, ...MFR_ID, 0x4D, 0x32];
+    const C = HDR.length;                   // Index des Befehlsbytes in einer Antwort
     const CMD = { keyScale: 0x01, mode: 0x02, gate: 0x03, melodyBend: 0x04, channels: 0x05, retrigger: 0x06, config: 0x10, version: 0x7F };
     const SCALE_IDS = Object.keys(modes);                 // Reihenfolge = Skalen-Index im Gerät
     const KEY_NAMES = ['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','B♭','H'];
@@ -1771,16 +1781,17 @@
     function onMessage(event) {
       const d = event.data;
       if (d[0] === 0xF0) {
-        if (d.length < 6 || d[1] !== HDR[1] || d[2] !== HDR[2] || d[3] !== HDR[3]) return;
+        if (d.length < C + 2 || HDR.some((b, i) => d[i] !== b)) return;
         clearTimeout(answerTimer);
-        if (d[4] === CMD.version && d.length >= 9) {
-          version = `${d[5]}.${d[6]}.${d[7]}`;
+        const p = d.slice(C - 4);           // ab hier wie mit 1-Byte-ID: p[4] = Befehl
+        if (p[4] === CMD.version && p.length >= 9) {
+          version = `${p[5]}.${p[6]}.${p[7]}`;
           document.querySelector('#devModeDetect').hidden = !atLeast(version, 0, 7);   // Akkorderkennung ab 0.7.0
           if (cfg) showConfig();
         }
-        if (d[4] === CMD.config && d.length >= 15) {
-          cfg = { key: d[5], scale: d[6], snap: !!d[7], mode: d[8], melody: !!d[9], bend: !!d[10], gate: d[11], melCh: d[12], choCh: d[13],
-                  retrig: d.length >= 16 ? !!d[14] : undefined };
+        if (p[4] === CMD.config && p.length >= 15) {
+          cfg = { key: p[5], scale: p[6], snap: !!p[7], mode: p[8], melody: !!p[9], bend: !!p[10], gate: p[11], melCh: p[12], choCh: p[13],
+                  retrig: p.length >= 16 ? !!p[14] : undefined };
           showConfig();
         }
         return;

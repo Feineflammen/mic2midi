@@ -1,5 +1,5 @@
 // Mic2MIDI – ESP32-S3 Super Mini + INMP441
-#define FW_VERSION "0.7.0"   // Änderungen: siehe CHANGELOG.md
+#define FW_VERSION "0.7.1"   // Änderungen: siehe CHANGELOG.md
 // Singen/Pfeifen/Instrument -> MIDI über USB, Bluetooth LE und DIN gleichzeitig.
 //
 // Arduino IDE: Board "ESP32S3 Dev Module", ESP32-Core 3.x
@@ -62,6 +62,20 @@ constexpr bool ENABLE_USB = true;
 constexpr bool ENABLE_BLE = BLE_STACK != 0;
 constexpr bool ENABLE_DIN = true;
 constexpr char DEVICE_NAME[] = "Mic2MIDI";
+
+// ------------------------------------------------- Kennungen (für Hersteller)
+// Für Eigenbau so lassen. Wer Mic2MIDI verkauft, trägt hier eigene Nummern ein
+// (siehe README, Abschnitt „Für Hersteller“):
+//   SYSEX_ID  0x7D ist laut MIDI-Spezifikation nur für nicht-kommerzielle Nutzung.
+//             Eigene Hersteller-ID der MIDI Association: 1 Byte {0xNN} oder
+//             3 Byte {0x00, 0xNN, 0xNN}. Im Akkordlabor (MFR_ID) gleich eintragen.
+//   USB_VID / USB_PID  0 = Standard des Arduino-Cores. Eigene PID unter der
+//             Espressif-VID 0x303A gibt es kostenlos: github.com/espressif/usb-pids
+//   MANUFACTURER  Herstellername, den der Rechner beim USB-Gerät anzeigt.
+constexpr uint8_t  SYSEX_ID[]     = {0x7D};
+constexpr uint16_t USB_VID        = 0;
+constexpr uint16_t USB_PID        = 0;
+constexpr char     MANUFACTURER[] = "DIY";
 
 // Debugmodus: misst Rechenzeit und Erkennungsverzögerung und sendet sie als
 // Controller auf MIDI-Kanal 16 (im MIDI-Monitor der DAW ablesbar):
@@ -295,7 +309,7 @@ static void loadConfig() {
   if (c.chordChannel < 1 || c.chordChannel > 16) c.chordChannel = 1;
 }
 
-// SysEx über USB: F0 7D 4D 32 <cmd> <daten...> F7   (7D = Hersteller-ID für Eigenbau)
+// SysEx über USB: F0 <SYSEX_ID> 4D 32 <cmd> <daten...> F7   (Standard: F0 7D 4D 32 …)
 //   01 key scale snap        Tonart 0-11, Skala 0-14 (wie im Akkordlabor), Einrasten 0/1
 //   02 mode                  0 Mono, 1 Powerchord, 2 Grundton-Akkord, 3 Akkord erkennen
 //   03 gate                  Rauschsperre als positive dB-Zahl, z. B. 50 = -50 dBFS
@@ -309,6 +323,21 @@ static void loadConfig() {
 //   7F major minor patch
 static uint8_t sysex[32];
 static int sysexLen = 0;
+
+// Kopf F0 <SYSEX_ID> 4D 32 – Länge hängt von der Hersteller-ID ab (1 oder 3 Byte)
+constexpr int SYSEX_ID_LEN = sizeof(SYSEX_ID);
+constexpr int SYSEX_HDR    = 1 + SYSEX_ID_LEN + 2;   // Index des Befehlsbytes
+static_assert(SYSEX_ID_LEN == 1 || (SYSEX_ID_LEN == 3 && SYSEX_ID[0] == 0x00),
+              "SYSEX_ID: 1 Byte oder 3 Byte mit 0x00 vorne");
+
+// Kopf in msg schreiben, liefert die Anzahl geschriebener Bytes
+static int putHeader(uint8_t* msg) {
+  int i = 0;
+  msg[i++] = 0xF0;
+  for (int k = 0; k < SYSEX_ID_LEN; k++) msg[i++] = SYSEX_ID[k];
+  msg[i++] = 0x4D; msg[i++] = 0x32;
+  return i;
+}
 
 // SysEx über USB senden (in 3-Byte-Pakete zerlegt)
 static void usbSendSysex(const uint8_t* m, int n) {
@@ -330,8 +359,11 @@ static void usbSendSysex(const uint8_t* m, int n) {
 static void sendVersion() {
   int maj = 0, min = 0, pat = 0;
   sscanf(FW_VERSION, "%d.%d.%d", &maj, &min, &pat);
-  uint8_t msg[] = {0xF0, 0x7D, 0x4D, 0x32, 0x7F, (uint8_t)maj, (uint8_t)min, (uint8_t)pat, 0xF7};
-  usbSendSysex(msg, sizeof(msg));
+  uint8_t msg[16];
+  int n = putHeader(msg);
+  const uint8_t body[] = {0x7F, (uint8_t)maj, (uint8_t)min, (uint8_t)pat, 0xF7};
+  for (uint8_t b : body) msg[n++] = b;
+  usbSendSysex(msg, n);
 }
 
 static void sendConfig() {
@@ -339,11 +371,14 @@ static void sendConfig() {
   int gate = (int)lroundf(-c.gateDb);
   if (gate < 0) gate = 0;
   if (gate > 127) gate = 127;
-  uint8_t msg[] = {0xF0, 0x7D, 0x4D, 0x32, 0x10,
+  uint8_t msg[24];
+  int n = putHeader(msg);
+  const uint8_t body[] = {0x10,
                    c.key, c.scale, (uint8_t)c.snap, (uint8_t)c.mode,
                    (uint8_t)c.melodyInChord, (uint8_t)c.pitchBend, (uint8_t)gate,
                    c.melodyChannel, c.chordChannel, (uint8_t)c.retrigger, 0xF7};
-  usbSendSysex(msg, sizeof(msg));
+  for (uint8_t b : body) msg[n++] = b;
+  usbSendSysex(msg, n);
 }
 
 // Nach jeder Änderung: speichern, Akkordlabor informieren
@@ -352,8 +387,13 @@ static void configChanged() {
   sendConfig();
 }
 
-static void handleSysex(const uint8_t* m, int n) {
-  if (n < 6 || m[1] != 0x7D || m[2] != 0x4D || m[3] != 0x32) return;
+static void handleSysex(const uint8_t* m0, int n0) {
+  // Kopf prüfen, danach so weiterarbeiten, als wäre die ID 1 Byte lang
+  if (n0 < SYSEX_HDR + 2) return;
+  for (int k = 0; k < SYSEX_ID_LEN; k++) if (m0[1 + k] != SYSEX_ID[k]) return;
+  if (m0[1 + SYSEX_ID_LEN] != 0x4D || m0[2 + SYSEX_ID_LEN] != 0x32) return;
+  const uint8_t* m = m0 + (SYSEX_ID_LEN - 1);   // m[4] = Befehl, m[5..] = Daten
+  int n = n0 - (SYSEX_ID_LEN - 1);
   Config& c = engine.cfg;
   uint8_t cmd = m[4];
   if (cmd == 0x7F) { sendVersion(); return; }
@@ -535,8 +575,10 @@ void setup() {
 
   if (ENABLE_USB) {
     usbMidi.begin();
+    if (USB_VID) USB.VID(USB_VID);
+    if (USB_PID) USB.PID(USB_PID);
     USB.productName(DEVICE_NAME);
-    USB.manufacturerName("DIY");
+    USB.manufacturerName(MANUFACTURER);
     USB.begin();
   }
   Serial.begin(115200);

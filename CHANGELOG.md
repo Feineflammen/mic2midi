@@ -2,6 +2,10 @@
 
 Firmware (`firmware/`) und Akkordlabor (`app/`).
 
+## Akkordlabor – 2026-12-11 (4)
+- Gerät-Tab: Link zum Repo (Bauanleitung, Firmware, Gehäuse)
+- Hersteller-ID des SysEx-Protokolls steht als `MFR_ID` oben im Skript, 1 oder 3 Byte (für Hersteller, siehe README)
+
 ## Akkordlabor – 2026-12-11 (3)
 - Gerät-Tab: vierter Modus „Akkord erkennen“ (ab Firmware 0.7.0, sonst ausgeblendet), auf dem Handy als 2 × 2
 - Live-Anzeige benennt mehrere gleichzeitige Töne als Akkord (z. B. „Am“, „Cmaj7“)
@@ -15,6 +19,11 @@ Firmware (`firmware/`) und Akkordlabor (`app/`).
 - Lernmodus: das gewählte Gerät bleibt ausgewählt, wenn es sich neu verbindet (vorher sprang die Auswahl auf das erste Gerät)
 
 ## Firmware
+
+### 0.7.1 – 2026-12-11
+- Kennungen für Hersteller oben im Sketch: `SYSEX_ID` (1 oder 3 Byte), `USB_VID`, `USB_PID`, `MANUFACTURER`
+- Mit den Standardwerten verhält sich das Gerät genau wie 0.7.0
+- Geprüft in der Gerätesimulation auch mit 3-Byte-ID (Antworten richtig, fremde IDs ignoriert)
 
 ### 0.7.0 – 2026-12-11
 - **Neuer Modus „Akkord erkennen“** (LED orange): Hineingespielte Akkorde von Gitarre, Klavier o. Ä. werden erkannt und als MIDI-Akkord gespielt

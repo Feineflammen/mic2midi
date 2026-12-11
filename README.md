@@ -56,6 +56,21 @@ Jede Änderung an `firmware/` baut GitHub Actions automatisch. Die fertigen Date
 
 `app/akkord-klaviatur.html` in Chrome oder Edge öffnen, Tab **„Gerät“**, **Gerät verbinden**. Dort lassen sich Modus, Tonart, Skala, Einrasten, Rauschsperre und MIDI-Kanäle einstellen. Das Protokoll (SysEx) steht in [firmware/README.md](firmware/README.md).
 
+## Für Hersteller
+
+Mic2MIDI darf gebaut und verkauft werden, auch kommerziell. Bedingung ist nur die Namensnennung (siehe Lizenz).
+
+Wer es verkauft, muss vorher die Kennungen in der Firmware ändern. Alle stehen oben in [`Mic2MIDI.ino`](firmware/Mic2MIDI/Mic2MIDI.ino) unter „Kennungen (für Hersteller)“:
+
+| Wert | Standard | Für den Verkauf |
+|---|---|---|
+| `SYSEX_ID` | `0x7D` | Die MIDI-Spezifikation reserviert `0x7D` für nicht-kommerzielle Zwecke, in verkauften Geräten ist sie nicht erlaubt. Nötig ist eine eigene Hersteller-ID der [MIDI Association](https://midi.org) (kostenpflichtig, jährlich). Eintragen als 1 Byte `{0xNN}` oder 3 Byte `{0x00, 0xNN, 0xNN}`. Dieselbe ID gehört im Akkordlabor in `MFR_ID`, sonst findet der Gerät-Tab das Gerät nicht. |
+| `USB_VID`, `USB_PID` | Core-Standard | Eigene PID unter der Espressif-VID `0x303A`, kostenlos per Pull Request bei [espressif/usb-pids](https://github.com/espressif/usb-pids). |
+| `MANUFACTURER` | `DIY` | Eigener Firmenname, den der Rechner beim USB-Gerät anzeigt. |
+| `DEVICE_NAME` | `Mic2MIDI` | Darf so bleiben oder einen eigenen Namen bekommen. |
+
+Für den Verkauf in der EU gelten außerdem die üblichen Herstellerpflichten für Elektronik, zum Beispiel CE-Kennzeichnung, wegen Bluetooth inklusive Funkanlagenrichtlinie (RED). Dazu kommen die WEEE-Registrierung (in Deutschland bei der stiftung ear), die Verpackungsregistrierung (LUCID) und die Produktsicherheitsverordnung (GPSR). Ein ESP32-S3-Modul mit vorhandener Funkzertifizierung macht das deutlich einfacher. Das ist keine Rechtsberatung, bitte selbst prüfen oder prüfen lassen.
+
 ## Lizenz
 
 - **Code** (App, Firmware, Skripte): [MIT](LICENSE) · © 2026 Feineflammen. Jeder darf alles damit machen, solange der Copyright-Hinweis erhalten bleibt.
