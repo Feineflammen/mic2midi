@@ -65,7 +65,7 @@ Wer es verkauft, muss vorher die Kennungen in der Firmware ändern. Alle stehen 
 | Wert | Standard | Für den Verkauf |
 |---|---|---|
 | `SYSEX_ID` | `0x7D` | Die MIDI-Spezifikation reserviert `0x7D` für nicht-kommerzielle Zwecke, in verkauften Geräten ist sie nicht erlaubt. Nötig ist eine eigene Hersteller-ID der [MIDI Association](https://midi.org) (kostenpflichtig, jährlich). Eintragen als 1 Byte `{0xNN}` oder 3 Byte `{0x00, 0xNN, 0xNN}`. Dieselbe ID gehört im Akkordlabor in `MFR_ID`, sonst findet der Gerät-Tab das Gerät nicht. |
-| `USB_VID`, `USB_PID` | Core-Standard | Eigene PID unter der Espressif-VID `0x303A`, kostenlos per Pull Request bei [espressif/usb-pids](https://github.com/espressif/usb-pids). |
+| `OWN_USB_VID`, `OWN_USB_PID` | Core-Standard | Eigene PID unter der Espressif-VID `0x303A`, kostenlos per Pull Request bei [espressif/usb-pids](https://github.com/espressif/usb-pids). |
 | `MANUFACTURER` | `DIY` | Eigener Firmenname, den der Rechner beim USB-Gerät anzeigt. |
 | `DEVICE_NAME` | `Mic2MIDI` | Darf so bleiben oder einen eigenen Namen bekommen. |
 

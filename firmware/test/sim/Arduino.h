@@ -1,4 +1,7 @@
 #pragma once
+// Wie im echten ESP32-S3-Core (pins_arduino.h), damit Namenskonflikte auch hier auffallen
+#define USB_VID 0x303a
+#define USB_PID 0x1001
 #include <cstdint>
 #include <cstring>
 #include <cstddef>

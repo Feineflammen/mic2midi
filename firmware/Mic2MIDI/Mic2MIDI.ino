@@ -69,12 +69,12 @@ constexpr char DEVICE_NAME[] = "Mic2MIDI";
 //   SYSEX_ID  0x7D ist laut MIDI-Spezifikation nur für nicht-kommerzielle Nutzung.
 //             Eigene Hersteller-ID der MIDI Association: 1 Byte {0xNN} oder
 //             3 Byte {0x00, 0xNN, 0xNN}. Im Akkordlabor (MFR_ID) gleich eintragen.
-//   USB_VID / USB_PID  0 = Standard des Arduino-Cores. Eigene PID unter der
+//   OWN_USB_VID / OWN_USB_PID  0 = Standard des Arduino-Cores. Eigene PID unter der
 //             Espressif-VID 0x303A gibt es kostenlos: github.com/espressif/usb-pids
 //   MANUFACTURER  Herstellername, den der Rechner beim USB-Gerät anzeigt.
 constexpr uint8_t  SYSEX_ID[]     = {0x7D};
-constexpr uint16_t USB_VID        = 0;
-constexpr uint16_t USB_PID        = 0;
+constexpr uint16_t OWN_USB_VID    = 0;
+constexpr uint16_t OWN_USB_PID    = 0;
 constexpr char     MANUFACTURER[] = "DIY";
 
 // Debugmodus: misst Rechenzeit und Erkennungsverzögerung und sendet sie als
@@ -575,8 +575,8 @@ void setup() {
 
   if (ENABLE_USB) {
     usbMidi.begin();
-    if (USB_VID) USB.VID(USB_VID);
-    if (USB_PID) USB.PID(USB_PID);
+    if (OWN_USB_VID) USB.VID(OWN_USB_VID);
+    if (OWN_USB_PID) USB.PID(OWN_USB_PID);
     USB.productName(DEVICE_NAME);
     USB.manufacturerName(MANUFACTURER);
     USB.begin();

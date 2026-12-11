@@ -21,7 +21,7 @@ Firmware (`firmware/`) und Akkordlabor (`app/`).
 ## Firmware
 
 ### 0.7.1 – 2026-12-11
-- Kennungen für Hersteller oben im Sketch: `SYSEX_ID` (1 oder 3 Byte), `USB_VID`, `USB_PID`, `MANUFACTURER`
+- Kennungen für Hersteller oben im Sketch: `SYSEX_ID` (1 oder 3 Byte), `OWN_USB_VID`, `OWN_USB_PID`, `MANUFACTURER`
 - Mit den Standardwerten verhält sich das Gerät genau wie 0.7.0
 - Geprüft in der Gerätesimulation auch mit 3-Byte-ID (Antworten richtig, fremde IDs ignoriert)
 
