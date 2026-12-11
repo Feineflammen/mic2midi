@@ -9,7 +9,7 @@ Vier Teile, alle als fertige STL-Dateien in diesem Ordner.
 | `Gehaeuse_Unterteil.stl` | Unterteil | 64 × 36 × 26 |
 | `Gehaeuse_Deckel.stl` | Deckel | 64 × 36 × 19 |
 | `Druckstift_BOOT.stl` | Druckstift, führt die BOOT-Taste des ESP32-S3 nach außen | 6,5 × 6,5 × 22 |
-| `Lichtleiter_LED.stl` | Lichtleiter für die Status-LED (WS2812 auf dem Board) | 4,9 × 4,9 × 21,6 |
+| `Lichtleiter_LED.stl` | Lichtleiter für die Status-LED (WS2812 auf dem Board), nur mit klarem Filament sinnvoll | 4,9 × 4,9 × 21,6 |
 
 Alle Dateien sind geschlossen (wasserdicht) und lassen sich direkt slicen.
 
@@ -23,8 +23,10 @@ Dabei freihalten:
 
 - **Mikrofonloch:** Das INMP441 hört durch ein Loch auf der Platinen-Unterseite. Nur am Rand der Platine kleben, nichts in oder über das Loch, sonst ist das Mikro taub
 - **BOOT-Taste und Druckstift:** Der Druckstift muss frei laufen. Kein Kleber an Taste oder Stift
-- **Lichtleiter:** nicht mit Kleber vor der LED zukleistern, das trübt das Licht
+- **Lichtleiter:** Wenn du den gedruckten Lichtleiter nimmst, keinen Kleber davor, das trübt das Licht
 - **USB-C:** Den ESP32 erst an der Gehäuseöffnung ausrichten (Kabel einstecken hilft), dann kleben
+
+**LED-Fenster aus Heißkleber** (wenn kein klares Filament da ist, so ist das Gerät auf dem Foto gebaut): Statt des Lichtleiters einen Tropfen Heißkleber von innen in das LED-Loch geben und den Deckel sofort mit der Oberseite auf eine Silikonmatte drücken, bis der Kleber fest ist. So wird das Fenster plan mit der Oberfläche, und die LED leuchtet den Klebepfropfen von hinten aus. Für normale Räume ist das hell genug.
 
 ## Folie für den Deckel
 
