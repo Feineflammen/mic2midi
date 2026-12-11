@@ -12,7 +12,7 @@ Singen, Pfeifen oder ein Instrument ins Mikro, und gleichzeitig kommt MIDI über
 |---|---|
 | `firmware/` | Firmware für den ESP32-S3 (Arduino), dazu PC-Tests und eine Gerätesimulation. Anleitung: [firmware/README.md](firmware/README.md) |
 | `app/` | Akkordlabor als einzelne HTML-Datei, mit dem Tab **„Gerät“** zum Einstellen von Mic2MIDI |
-| `props/` | Gehäuse zum Drucken (STL). Anleitung: [props/README.md](props/README.md) |
+| `props/` | Gehäuse zum Drucken (STL) und Folien-Motive für den Deckel (SVG). Anleitung: [props/README.md](props/README.md) |
 | `docs/` | Bilder |
 | `.github/workflows/` | Testet und baut die Firmware bei jeder Änderung automatisch |
 
@@ -51,7 +51,7 @@ Jede Änderung an `firmware/` baut GitHub Actions automatisch. Die fertigen Date
 ## Lizenz
 
 - **Code** (App, Firmware, Skripte): [MIT](LICENSE) · © 2026 Feineflammen. Jeder darf alles damit machen, solange der Copyright-Hinweis erhalten bleibt.
-- **3D-Modelle** (STL): [CC BY 4.0](props/LICENSE) · © 2026 Feineflammen. Drucken, teilen, verändern, auch kommerziell, mit Namensnennung.
+- **3D-Modelle und Folien-Motive** (STL, SVG): [CC BY 4.0](props/LICENSE) · © 2026 Feineflammen. Drucken, teilen, verändern, auch kommerziell, mit Namensnennung. Die Schrift der Folien-Motive ist Inter Display Black (SIL OFL 1.1).
 - **Fremde Bestandteile der Firmware:** Der Arduino-Core für ESP32 (Espressif) steht unter LGPL-2.1. Er bringt ESP-IDF und die darin enthaltenen Teile mit (u. a. TinyUSB, Bluetooth-Stack), die unter Apache-2.0 bzw. MIT stehen. Weitere Bibliotheken braucht die Firmware nicht. Der komplette Quellcode und die Build-Anleitung liegen hier im Repo, damit lässt sich die Firmware jederzeit mit geänderten Bibliotheken neu bauen.
 - Die Tonhöhenerkennung folgt dem YIN-Verfahren (de Cheveigné & Kawahara, 2002), eigene Umsetzung.
 

@@ -1,4 +1,4 @@
-Mic2MIDI · 3D-Teile (STL-Dateien)
+Mic2MIDI · 3D-Teile (STL-Dateien) und Folien-Motive (SVG in folie/)
 
 Copyright (c) 2026 Feineflammen
 
@@ -9,5 +9,9 @@ Du darfst die Modelle drucken, teilen, verändern und auch kommerziell nutzen,
 solange du „Feineflammen“ als Urheber nennst, auf die Lizenz verweist und
 angibst, ob du etwas verändert hast.
 
-Firmware, App und Skripte stehen unter der MIT-Lizenz (siehe LICENSE im
-Hauptordner).
+Firmware, App und Skripte (auch folie/*.py) stehen unter der MIT-Lizenz
+(siehe LICENSE im Hauptordner).
+
+Die Schrift in den Folien-Motiven ist Inter Display Black von Rasmus Andersson,
+SIL Open Font License 1.1 (https://rsms.me/inter/). In den SVGs liegt sie nur
+als umgewandelte Pfade vor, die Schriftdatei selbst ist nicht enthalten.

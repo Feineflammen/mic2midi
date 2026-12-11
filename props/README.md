@@ -15,4 +15,32 @@ Alle Dateien sind geschlossen (wasserdicht) und lassen sich direkt slicen.
 
 Im Gehäuse sitzen der ESP32-S3 Super Mini, das INMP441 hinter dem Mikrofonloch und oben die DIN-Buchse (MIDI Out). Unten kommt USB-C heraus. Tipp zum Mikro: Das INMP441 hört durch ein Loch auf der Platinen-Unterseite. Es sollte direkt am Gehäuseloch sitzen, am besten mit einem kleinen Schaumstoff- oder Gummiring dazwischen, damit der Hohlraum nicht mitklingt.
 
-Lizenz: [CC BY 4.0](LICENSE) · © 2026 Feineflammen
+## Folie für den Deckel
+
+Drei Motive zum Plotten auf Klebefolie, in `folie/`. Verwendet wird **Variante 2 (Negativ)**.
+
+![Die drei Folien-Motive auf dem Deckel](folie/vorschau.png)
+
+| Datei | Motiv | Entgittern |
+|---|---|---|
+| `Mic2MIDI_Deckel_2_Negativ.svg` | **verwendet:** Folie deckt die ganze Oberseite, „MIC2 / MIDI“, Welle, Mikro, Notenblöcke, LED und Taste sind ausgeschnitten | 14 Ausschnitte, fallen einfach heraus |
+| `Mic2MIDI_Deckel_1_Welle.svg` | Rahmen, Schriftzug auf Balken, Welle → Mikro → Notenblöcke | 9 Innenstücke |
+| `Mic2MIDI_Deckel_3_Schalltrichter.svg` | Schallbögen ums Mikro, Schriftzug im Bogen | 6 Innenstücke |
+
+- Jedes Motiv ist **ein zusammenhängendes Teil**, nirgends dünner als 0,8 mm, und lässt Mikro, LED, Taste und den Rand frei
+- Maßstab **1:1 in mm**, 36 × 64 mm = Deckel von außen. Das Motiv sitzt also schon an der richtigen Stelle. Nach dem Import kontrollieren, ob die Software 36 × 64 mm anzeigt (Silhouette Studio skaliert SVGs manchmal)
+- Hochformat: DIN-Buchse oben, USB unten. **Nicht spiegeln** (normale Klebefolie)
+- Beim Negativ hat das D einen kleinen Schablonen-Steg, damit sein Innenteil nicht herausfällt
+
+Die Motive erzeugt `folie/deckel_svg.py` aus den Deckelmaßen (Lochpositionen aus `Gehaeuse_Deckel.stl`). Das Skript prüft dabei jedes Motiv automatisch. Bei geändertem Gehäuse oben im Skript die Maße anpassen und neu erzeugen:
+
+```
+cd props/folie
+pip install fonttools shapely matplotlib
+python3 deckel_svg.py Pfad/zu/InterDisplay-Black.otf
+python3 vorschau.py ohne-rot vorschau.png
+```
+
+## Lizenz
+
+Lizenz: [CC BY 4.0](LICENSE) · © 2026 Feineflammen. Schrift der Folien-Motive: Inter Display Black (SIL OFL 1.1).

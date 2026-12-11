@@ -4,3 +4,5 @@ node_modules/
 *.o
 .DS_Store
 Thumbs.db
+__pycache__/
+shapes.pkl
